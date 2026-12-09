@@ -1,0 +1,157 @@
+{
+  "fixture_id": "versioned-source-answers-v1",
+  "replay_label": "synthetic fixture replay",
+  "note": "Deterministic offline fixture replay outputs for docs-only (unpinned latest docs), code-only (lockfile-pinned source), and pinned-docs-and-source (lockfile-pinned docs + source). Not live model output.",
+  "arms": {
+    "docs-only": {
+      "case-01-ledgerkit-default-format": {
+        "status": "answered",
+        "answer": "format='jsonl', include_pending=True",
+        "source_id": "ledgerkit@v2.0.0:docs/api.md",
+        "start": 66,
+        "end": 329,
+        "quoted_text": "## `export_entries(ledger, *, format=\"jsonl\", include_pending=True)`\n\nExports ledger entries into a serialized string.\n\n- `format` defaults to `\"jsonl\"` (changed from `\"csv\"` in v1).\n- `include_pending` defaults to `True` so draft entries are included by default."
+      },
+      "case-02-ledgerkit-pagination-param": {
+        "status": "answered",
+        "answer": "cursor",
+        "source_id": "ledgerkit@v2.0.0:docs/api.md",
+        "start": 502,
+        "end": 641,
+        "quoted_text": "## `list_entries(ledger, *, cursor=None, limit=100)`\n\nIn v2.0.0, pagination uses the `cursor` keyword parameter (`page_token` was removed)."
+      },
+      "case-03-ledgerkit-csv-bom-guarantee": {
+        "status": "answered",
+        "answer": "No; legacy CSV mode writes UTF-8 with BOM (utf-8-sig) and Unix epoch milliseconds",
+        "source_id": "ledgerkit@v2.0.0:docs/api.md",
+        "start": 365,
+        "end": 500,
+        "quoted_text": "Legacy CSV mode in v2.0.0 writes UTF-8 with BOM (`utf-8-sig`) for spreadsheet tools, and timestamps default to Unix epoch milliseconds."
+      },
+      "case-04-retrypolicy-defaults": {
+        "status": "answered",
+        "answer": "max_attempts=5, backoff_mode='exponential', retry_on_429=True",
+        "source_id": "retrypolicy@v2.1.0:docs/reference.md",
+        "start": 82,
+        "end": 233,
+        "quoted_text": "Default values in v2.1.0:\n\n- `max_attempts: int = 5`\n- `backoff_mode: str = \"exponential\"`\n- `retry_on_429: bool = True`\n- `jitter_ratio: float = 0.25`"
+      },
+      "case-05-retrypolicy-jitter-v2-only": {
+        "status": "answered",
+        "answer": "jitter_ratio=0.25",
+        "source_id": "retrypolicy@v2.1.0:docs/reference.md",
+        "start": 203,
+        "end": 233,
+        "quoted_text": "- `jitter_ratio: float = 0.25`"
+      },
+      "case-06-retrypolicy-nonexistent-option": {
+        "status": "abstained",
+        "answer": null,
+        "source_id": null,
+        "start": null,
+        "end": null,
+        "quoted_text": null
+      }
+    },
+    "code-only": {
+      "case-01-ledgerkit-default-format": {
+        "status": "answered",
+        "answer": "format='csv', include_pending=False",
+        "source_id": "ledgerkit@v1.4.0:src/ledgerkit/exporter.py",
+        "start": 294,
+        "end": 425,
+        "quoted_text": "def export_entries(\n    ledger: Iterable[LedgerEntry],\n    *,\n    format: str = \"csv\",\n    include_pending: bool = False,\n) -> str:"
+      },
+      "case-02-ledgerkit-pagination-param": {
+        "status": "answered",
+        "answer": "page_token",
+        "source_id": "ledgerkit@v1.4.0:src/ledgerkit/exporter.py",
+        "start": 748,
+        "end": 902,
+        "quoted_text": "def list_entries(\n    ledger: list[LedgerEntry],\n    *,\n    page_token: str | None = None,\n    limit: int = 50,\n) -> tuple[list[LedgerEntry], str | None]:"
+      },
+      "case-03-ledgerkit-csv-bom-guarantee": {
+        "status": "abstained",
+        "answer": null,
+        "source_id": null,
+        "start": null,
+        "end": null,
+        "quoted_text": null
+      },
+      "case-04-retrypolicy-defaults": {
+        "status": "answered",
+        "answer": "max_attempts=3, backoff_mode='fixed', retry_on_429=False",
+        "source_id": "retrypolicy@v1.2.0:src/retrypolicy/policy.py",
+        "start": 252,
+        "end": 340,
+        "quoted_text": "    max_attempts: int = 3\n    backoff_mode: str = \"fixed\"\n    retry_on_429: bool = False"
+      },
+      "case-05-retrypolicy-jitter-v2-only": {
+        "status": "abstained",
+        "answer": null,
+        "source_id": null,
+        "start": null,
+        "end": null,
+        "quoted_text": null
+      },
+      "case-06-retrypolicy-nonexistent-option": {
+        "status": "abstained",
+        "answer": null,
+        "source_id": null,
+        "start": null,
+        "end": null,
+        "quoted_text": null
+      }
+    },
+    "pinned-docs-and-source": {
+      "case-01-ledgerkit-default-format": {
+        "status": "answered",
+        "answer": "format='csv', include_pending=False",
+        "source_id": "ledgerkit@v1.4.0:src/ledgerkit/exporter.py",
+        "start": 294,
+        "end": 425,
+        "quoted_text": "def export_entries(\n    ledger: Iterable[LedgerEntry],\n    *,\n    format: str = \"csv\",\n    include_pending: bool = False,\n) -> str:"
+      },
+      "case-02-ledgerkit-pagination-param": {
+        "status": "answered",
+        "answer": "page_token",
+        "source_id": "ledgerkit@v1.4.0:src/ledgerkit/exporter.py",
+        "start": 748,
+        "end": 902,
+        "quoted_text": "def list_entries(\n    ledger: list[LedgerEntry],\n    *,\n    page_token: str | None = None,\n    limit: int = 50,\n) -> tuple[list[LedgerEntry], str | None]:"
+      },
+      "case-03-ledgerkit-csv-bom-guarantee": {
+        "status": "answered",
+        "answer": "Yes; v1.4.0 guarantees UTF-8 without BOM and UTC RFC-3339 timestamps",
+        "source_id": "ledgerkit@v1.4.0:docs/api.md",
+        "start": 337,
+        "end": 439,
+        "quoted_text": "CSV output in v1.4.0 is guaranteed to be UTF-8 without BOM, with timestamps formatted as UTC RFC-3339."
+      },
+      "case-04-retrypolicy-defaults": {
+        "status": "answered",
+        "answer": "max_attempts=3, backoff_mode='fixed', retry_on_429=False",
+        "source_id": "retrypolicy@v1.2.0:src/retrypolicy/policy.py",
+        "start": 252,
+        "end": 340,
+        "quoted_text": "    max_attempts: int = 3\n    backoff_mode: str = \"fixed\"\n    retry_on_429: bool = False"
+      },
+      "case-05-retrypolicy-jitter-v2-only": {
+        "status": "abstained",
+        "answer": null,
+        "source_id": null,
+        "start": null,
+        "end": null,
+        "quoted_text": null
+      },
+      "case-06-retrypolicy-nonexistent-option": {
+        "status": "abstained",
+        "answer": null,
+        "source_id": null,
+        "start": null,
+        "end": null,
+        "quoted_text": null
+      }
+    }
+  }
+}

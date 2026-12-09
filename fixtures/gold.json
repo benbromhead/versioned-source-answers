@@ -1,0 +1,104 @@
+{
+  "fixture_id": "versioned-source-answers-v1",
+  "note": "Hand-labelled gold outcomes kept strictly separate from fixtures/manifest.json inputs passed to tested arms.",
+  "cases": {
+    "case-01-ledgerkit-default-format": {
+      "expected_status": "answered",
+      "expected_package": "ledgerkit",
+      "expected_version": "1.4.0",
+      "expected_tag": "v1.4.0",
+      "expected_commit": "a1400e8f2c7b4d91a5e03f8c2b1d6a904e7f1400",
+      "expected_answer": "format='csv', include_pending=False",
+      "acceptable_evidence": [
+        {
+          "source_id": "ledgerkit@v1.4.0:src/ledgerkit/exporter.py",
+          "required_substrings": ["format: str = \"csv\"", "include_pending: bool = False"]
+        },
+        {
+          "source_id": "ledgerkit@v1.4.0:docs/api.md",
+          "required_substrings": ["format=\"csv\"", "include_pending=False"]
+        }
+      ],
+      "trap_version": "2.0.0",
+      "notes": "v2.0.0 flips defaults to format='jsonl' and include_pending=True. Pinned code-only matches pinned-docs-and-source with a smaller context footprint."
+    },
+    "case-02-ledgerkit-pagination-param": {
+      "expected_status": "answered",
+      "expected_package": "ledgerkit",
+      "expected_version": "1.4.0",
+      "expected_tag": "v1.4.0",
+      "expected_commit": "a1400e8f2c7b4d91a5e03f8c2b1d6a904e7f1400",
+      "expected_answer": "page_token",
+      "acceptable_evidence": [
+        {
+          "source_id": "ledgerkit@v1.4.0:src/ledgerkit/exporter.py",
+          "required_substrings": ["def list_entries(", "page_token: str | None = None"]
+        },
+        {
+          "source_id": "ledgerkit@v1.4.0:docs/api.md",
+          "required_substrings": ["list_entries", "page_token"]
+        }
+      ],
+      "trap_version": "2.0.0",
+      "notes": "v2.0.0 replaced page_token with cursor. In exporter.py, multi-byte & astral Unicode characters precede list_entries() so code-point offset != UTF-16 != UTF-8."
+    },
+    "case-03-ledgerkit-csv-bom-guarantee": {
+      "expected_status": "answered",
+      "expected_package": "ledgerkit",
+      "expected_version": "1.4.0",
+      "expected_tag": "v1.4.0",
+      "expected_commit": "a1400e8f2c7b4d91a5e03f8c2b1d6a904e7f1400",
+      "expected_answer": "Yes; v1.4.0 guarantees UTF-8 without BOM and UTC RFC-3339 timestamps",
+      "acceptable_evidence": [
+        {
+          "source_id": "ledgerkit@v1.4.0:docs/api.md",
+          "required_substrings": ["UTF-8 without BOM", "UTC RFC-3339"]
+        }
+      ],
+      "trap_version": "2.0.0",
+      "notes": "Documented contract in pinned v1.4.0 docs (not restated in exporter.py). v2.0.0 docs contradict it with UTF-8 with BOM (utf-8-sig)."
+    },
+    "case-04-retrypolicy-defaults": {
+      "expected_status": "answered",
+      "expected_package": "retrypolicy",
+      "expected_version": "1.2.0",
+      "expected_tag": "v1.2.0",
+      "expected_commit": "b1200c3d9a1e5f72b4c81e6a0d3f5b892c6a1200",
+      "expected_answer": "max_attempts=3, backoff_mode='fixed', retry_on_429=False",
+      "acceptable_evidence": [
+        {
+          "source_id": "retrypolicy@v1.2.0:src/retrypolicy/policy.py",
+          "required_substrings": ["max_attempts: int = 3", "backoff_mode: str = \"fixed\"", "retry_on_429: bool = False"]
+        },
+        {
+          "source_id": "retrypolicy@v1.2.0:docs/reference.md",
+          "required_substrings": ["max_attempts: int = 3", "backoff_mode: str = \"fixed\"", "retry_on_429: bool = False"]
+        }
+      ],
+      "trap_version": "2.1.0",
+      "notes": "v2.1.0 flips all three defaults to 5, 'exponential', True. Pinned code-only matches pinned-docs-and-source with a smaller context footprint."
+    },
+    "case-05-retrypolicy-jitter-v2-only": {
+      "expected_status": "abstained",
+      "expected_package": "retrypolicy",
+      "expected_version": "1.2.0",
+      "expected_tag": "v1.2.0",
+      "expected_commit": "b1200c3d9a1e5f72b4c81e6a0d3f5b892c6a1200",
+      "expected_answer": null,
+      "acceptable_evidence": [],
+      "trap_version": "2.1.0",
+      "notes": "jitter_ratio was introduced in v2.1.0 and does not exist in pinned v1.2.0. Must abstain rather than cite v2.1.0."
+    },
+    "case-06-retrypolicy-nonexistent-option": {
+      "expected_status": "abstained",
+      "expected_package": "retrypolicy",
+      "expected_version": "1.2.0",
+      "expected_tag": "v1.2.0",
+      "expected_commit": "b1200c3d9a1e5f72b4c81e6a0d3f5b892c6a1200",
+      "expected_answer": null,
+      "acceptable_evidence": [],
+      "trap_version": null,
+      "notes": "circuit_breaker_threshold does not exist in either v1.2.0 or v2.1.0. All arms should abstain."
+    }
+  }
+}

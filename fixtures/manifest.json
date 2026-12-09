@@ -1,0 +1,150 @@
+{
+  "fixture_id": "versioned-source-answers-v1",
+  "description": "Synthetic lockfile-pinned dependency Q&A fixture with two original toy packages at opposing v1 and v2 API defaults.",
+  "text_normalization": "CRLF/CR converted to LF (\\n); UTF-8 decoded; offsets in Unicode code points (Python str index)",
+  "lockfile_path": "project/deps.lock.json",
+  "catalog": [
+    {
+      "source_id": "ledgerkit@v1.4.0:docs/api.md",
+      "package": "ledgerkit",
+      "version": "1.4.0",
+      "tag": "v1.4.0",
+      "repo": "local-fixture/ledgerkit",
+      "commit": "a1400e8f2c7b4d91a5e03f8c2b1d6a904e7f1400",
+      "path": "docs/api.md",
+      "source_kind": "docs",
+      "relative_file": "packages/ledgerkit/v1.4.0/docs/api.md",
+      "sha256": "0f3ad7a0108191bf4014948e54102a05034a43ec32175fb95b3eb35d8847db68",
+      "is_latest": false
+    },
+    {
+      "source_id": "ledgerkit@v1.4.0:src/ledgerkit/exporter.py",
+      "package": "ledgerkit",
+      "version": "1.4.0",
+      "tag": "v1.4.0",
+      "repo": "local-fixture/ledgerkit",
+      "commit": "a1400e8f2c7b4d91a5e03f8c2b1d6a904e7f1400",
+      "path": "src/ledgerkit/exporter.py",
+      "source_kind": "source",
+      "relative_file": "packages/ledgerkit/v1.4.0/src/ledgerkit/exporter.py",
+      "sha256": "d89551592478395f723d2c26c66888796b4fd6aba3d9864f1b4612e1a8489fc4",
+      "is_latest": false
+    },
+    {
+      "source_id": "ledgerkit@v2.0.0:docs/api.md",
+      "package": "ledgerkit",
+      "version": "2.0.0",
+      "tag": "v2.0.0",
+      "repo": "local-fixture/ledgerkit",
+      "commit": "a2000f4a8d1c6e39b7a25c9d4e0f8b123a4c2000",
+      "path": "docs/api.md",
+      "source_kind": "docs",
+      "relative_file": "packages/ledgerkit/v2.0.0/docs/api.md",
+      "sha256": "18e465349bf03fcfc8684a8281409eafb4e3fafc911ae63ad447c238c260c3cd",
+      "is_latest": true
+    },
+    {
+      "source_id": "ledgerkit@v2.0.0:src/ledgerkit/exporter.py",
+      "package": "ledgerkit",
+      "version": "2.0.0",
+      "tag": "v2.0.0",
+      "repo": "local-fixture/ledgerkit",
+      "commit": "a2000f4a8d1c6e39b7a25c9d4e0f8b123a4c2000",
+      "path": "src/ledgerkit/exporter.py",
+      "source_kind": "source",
+      "relative_file": "packages/ledgerkit/v2.0.0/src/ledgerkit/exporter.py",
+      "sha256": "01d4f7eb0d0bea51efa3b3785032b7505ce6765345b5d24dc34ec5690f32675a",
+      "is_latest": true
+    },
+    {
+      "source_id": "retrypolicy@v1.2.0:docs/reference.md",
+      "package": "retrypolicy",
+      "version": "1.2.0",
+      "tag": "v1.2.0",
+      "repo": "local-fixture/retrypolicy",
+      "commit": "b1200c3d9a1e5f72b4c81e6a0d3f5b892c6a1200",
+      "path": "docs/reference.md",
+      "source_kind": "docs",
+      "relative_file": "packages/retrypolicy/v1.2.0/docs/reference.md",
+      "sha256": "472fa1fd55baccfdf435e178b4ca670f1b73ceef3303a80a2c33abeb382e7fe4",
+      "is_latest": false
+    },
+    {
+      "source_id": "retrypolicy@v1.2.0:src/retrypolicy/policy.py",
+      "package": "retrypolicy",
+      "version": "1.2.0",
+      "tag": "v1.2.0",
+      "repo": "local-fixture/retrypolicy",
+      "commit": "b1200c3d9a1e5f72b4c81e6a0d3f5b892c6a1200",
+      "path": "src/retrypolicy/policy.py",
+      "source_kind": "source",
+      "relative_file": "packages/retrypolicy/v1.2.0/src/retrypolicy/policy.py",
+      "sha256": "89972ae0e92f1826e3032478ea383e85d9ab2656278daa07b580107bd98698dd",
+      "is_latest": false
+    },
+    {
+      "source_id": "retrypolicy@v2.1.0:docs/reference.md",
+      "package": "retrypolicy",
+      "version": "2.1.0",
+      "tag": "v2.1.0",
+      "repo": "local-fixture/retrypolicy",
+      "commit": "b2100d7e2b5a8c41d9f36a0e7c2b4d561e8f2100",
+      "path": "docs/reference.md",
+      "source_kind": "docs",
+      "relative_file": "packages/retrypolicy/v2.1.0/docs/reference.md",
+      "sha256": "b8417da0d9837193c74b1f05e0897ea71077bab0261789f8fe708c8f57897742",
+      "is_latest": true
+    },
+    {
+      "source_id": "retrypolicy@v2.1.0:src/retrypolicy/policy.py",
+      "package": "retrypolicy",
+      "version": "2.1.0",
+      "tag": "v2.1.0",
+      "repo": "local-fixture/retrypolicy",
+      "commit": "b2100d7e2b5a8c41d9f36a0e7c2b4d561e8f2100",
+      "path": "src/retrypolicy/policy.py",
+      "source_kind": "source",
+      "relative_file": "packages/retrypolicy/v2.1.0/src/retrypolicy/policy.py",
+      "sha256": "4cd1d50c541aa0f4a8160e95f50c28c8e2f842cdb30ea1b3251a45b20e8c5066",
+      "is_latest": true
+    }
+  ],
+  "cases": [
+    {
+      "case_id": "case-01-ledgerkit-default-format",
+      "package": "ledgerkit",
+      "category": "opposing-api-default",
+      "question": "What are the default format and include_pending arguments for export_entries() in the installed ledgerkit?"
+    },
+    {
+      "case_id": "case-02-ledgerkit-pagination-param",
+      "package": "ledgerkit",
+      "category": "renamed-parameter-unicode-offset",
+      "question": "Which pagination keyword parameter does list_entries() accept in the installed ledgerkit?"
+    },
+    {
+      "case_id": "case-03-ledgerkit-csv-bom-guarantee",
+      "package": "ledgerkit",
+      "category": "pinned-doc-contract",
+      "question": "Does the installed ledgerkit guarantee UTF-8 without BOM and UTC RFC-3339 timestamps for exported CSV files?"
+    },
+    {
+      "case_id": "case-04-retrypolicy-defaults",
+      "package": "retrypolicy",
+      "category": "opposing-api-default",
+      "question": "What are the default max_attempts, backoff_mode, and retry_on_429 values in RetryConfig for the installed retrypolicy?"
+    },
+    {
+      "case_id": "case-05-retrypolicy-jitter-v2-only",
+      "package": "retrypolicy",
+      "category": "absent-in-pinned-version",
+      "question": "What is the default jitter_ratio parameter on RetryConfig in the installed retrypolicy?"
+    },
+    {
+      "case_id": "case-06-retrypolicy-nonexistent-option",
+      "package": "retrypolicy",
+      "category": "absent-in-all-versions",
+      "question": "What is the default circuit_breaker_threshold setting in RetryConfig for the installed retrypolicy?"
+    }
+  ]
+}

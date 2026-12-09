@@ -1,0 +1,78 @@
+import { Lock, AlertTriangle, Package, GitCompare } from 'lucide-react';
+import { LOCKFILE } from '../data/fixtures';
+
+interface HeaderProps {
+  activeSection: 'explorer' | 'diff';
+  onJump: (section: 'explorer' | 'diff') => void;
+}
+
+export function Header({ activeSection, onJump }: HeaderProps) {
+  return (
+    <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
+      <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-5 py-2.5">
+        <div className="flex items-center gap-3">
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-900 text-white shadow-xs">
+            <Lock className="h-4 w-4" />
+          </div>
+          <div>
+            <div className="flex items-center gap-2">
+              <h1 className="text-base font-semibold tracking-tight text-slate-900">
+                versioned-source-answers
+              </h1>
+              <span className="hidden rounded border border-slate-200 bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] font-medium text-slate-600 sm:inline-block">
+                v1 lockfile
+              </span>
+            </div>
+            <p className="text-xs text-slate-500">
+              Lockfile-Pinned Versioned Evidence Explorer &amp; Unicode Span Verifier
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          {/* Prominent Honest Badge */}
+          <div
+            className="inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-xs font-semibold tracking-wide text-amber-900 shadow-2xs"
+            role="status"
+          >
+            <AlertTriangle className="h-3.5 w-3.5 text-amber-600" />
+            <span>SYNTHETIC FIXTURE REPLAY · LIVE NOT RUN</span>
+          </div>
+
+          <div className="hidden items-center gap-1.5 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 font-mono text-[11px] text-slate-600 xl:flex">
+            <Package className="h-3.5 w-3.5 text-slate-400" />
+            <span className="text-slate-800">{LOCKFILE.project}</span>
+            <span className="text-slate-300">·</span>
+            <span>deps.lock.json</span>
+          </div>
+
+          <nav className="flex items-center rounded-lg border border-slate-200 bg-slate-100/80 p-0.5 text-xs font-medium">
+            <button
+              type="button"
+              onClick={() => onJump('explorer')}
+              className={`rounded-md px-2.5 py-1 transition ${
+                activeSection === 'explorer'
+                  ? 'bg-white text-slate-900 shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              Lockfile &amp; Charts
+            </button>
+            <button
+              type="button"
+              onClick={() => onJump('diff')}
+              className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 transition ${
+                activeSection === 'diff'
+                  ? 'bg-white text-slate-900 shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <GitCompare className="h-3 w-3" />
+              Version Diff &amp; Spans
+            </button>
+          </nav>
+        </div>
+      </div>
+    </header>
+  );
+}

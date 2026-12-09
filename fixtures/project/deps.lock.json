@@ -1,0 +1,26 @@
+{
+  "lockfile_version": "1",
+  "project": "acme-billing-worker",
+  "packages": {
+    "ledgerkit": {
+      "version": "1.4.0",
+      "tag": "v1.4.0",
+      "repo": "local-fixture/ledgerkit",
+      "commit": "a1400e8f2c7b4d91a5e03f8c2b1d6a904e7f1400",
+      "files": {
+        "docs/api.md": "0f3ad7a0108191bf4014948e54102a05034a43ec32175fb95b3eb35d8847db68",
+        "src/ledgerkit/exporter.py": "d89551592478395f723d2c26c66888796b4fd6aba3d9864f1b4612e1a8489fc4"
+      }
+    },
+    "retrypolicy": {
+      "version": "1.2.0",
+      "tag": "v1.2.0",
+      "repo": "local-fixture/retrypolicy",
+      "commit": "b1200c3d9a1e5f72b4c81e6a0d3f5b892c6a1200",
+      "files": {
+        "docs/reference.md": "472fa1fd55baccfdf435e178b4ca670f1b73ceef3303a80a2c33abeb382e7fe4",
+        "src/retrypolicy/policy.py": "89972ae0e92f1826e3032478ea383e85d9ab2656278daa07b580107bd98698dd"
+      }
+    }
+  }
+}
