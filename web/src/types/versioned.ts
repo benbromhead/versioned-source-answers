@@ -131,6 +131,8 @@ export interface ReplayCaseRow {
   validation_errors: string[];
   error_message: string | null;
   request_id?: string | null;
+  spans?: ReplayReceipt[];
+  evidence_spans?: ReplayReceipt[];
 }
 
 export interface ArmSummaryData {
