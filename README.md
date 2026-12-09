@@ -69,7 +69,7 @@ Measured directly from [`examples/live_osp_gen1_report.json`](examples/live_osp_
 | Verbatim quote match | **`10/10` (100%)** exact source matches (`4/4` docs-only, `3/3` code-only, `3/3` pinned-docs-and-source) |
 | Input tokens | **`7,326` tokens** total (`1,376` docs-only · `2,390` code-only · `3,560` pinned-docs-and-source; `code-only` used `33%` fewer input tokens than `pinned-docs-and-source`) |
 | Measured USD cost | **`$0.000220`** total (`$0.000041` docs-only · `$0.000072` code-only · `$0.000107` pinned-docs-and-source) |
-| Latency (provider vs e2e) | Avg **`71.7 ms`** provider compute (`19.4–119.6 ms`) vs avg **`1.07 s`** (`1,071.8 ms`) end-to-end client latency |
+| Latency (provider vs e2e) | Avg **`40.1 ms`** provider compute (`14.1–47.8 ms`) vs avg **`0.82 s`** (`822.6 ms`) end-to-end client latency |
 | Context-char reduction | `code-only`: `7,773 → 132` answer chars (`98.3%` smaller; `554` quote chars) · `pinned-docs-and-source`: `11,313 → 132` answer chars (`98.8%` smaller; `909` quote chars; chars ≠ downstream LLM tokens) |
 
 ### Per-Arm Breakdown (Live Run)
