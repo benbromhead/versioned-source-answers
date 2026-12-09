@@ -147,6 +147,11 @@ def run_benchmark(
                         "selector_tokens": None,
                         "measured_cost": None,
                         "error_message": None,
+                        "spans": (receipt,) if receipt.status == "answered" else (),
+                        "evidence_spans": (),
+                        "request_id": None,
+                        "api_status": None,
+                        "diagnostics_note": None,
                     }
                 )
             else:
@@ -163,7 +168,7 @@ def run_benchmark(
                         "case_id": case.case_id,
                         "arm": arm,
                         "model": live_res.model,
-                        "version": live_res.request_id,
+                        "version": "live-extract-v1",
                         "receipt": live_res.receipt,
                         "answer": live_res.answer,
                         "submitted_doc": submitted_doc,
@@ -177,6 +182,11 @@ def run_benchmark(
                         "selector_tokens": None,
                         "measured_cost": live_res.measured_cost,
                         "error_message": live_res.error_message,
+                        "spans": live_res.spans,
+                        "evidence_spans": live_res.evidence_spans,
+                        "request_id": live_res.request_id,
+                        "api_status": live_res.api_status,
+                        "diagnostics_note": live_res.diagnostics_note,
                     }
                 )
 
@@ -205,6 +215,11 @@ def run_benchmark(
             selector_tokens=item["selector_tokens"],
             measured_cost=item["measured_cost"],
             error_message=item["error_message"],
+            spans=item["spans"],
+            evidence_spans=item["evidence_spans"],
+            request_id=item["request_id"],
+            api_status=item["api_status"],
+            diagnostics_note=item["diagnostics_note"],
         )
         rows.append(row)
 

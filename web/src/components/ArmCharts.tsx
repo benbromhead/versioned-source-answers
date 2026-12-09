@@ -9,15 +9,18 @@ import {
   ResponsiveContainer,
   Cell,
 } from 'recharts';
-import { REPLAY_RESULTS } from '../data/fixtures';
-import type { ArmId } from '../types/versioned';
+import type { ArmId, DatasetMode, ReplayResultsData } from '../types/versioned';
 
 interface ArmChartsProps {
   activeArm: ArmId;
   onSelectArm: (arm: ArmId) => void;
+  results: ReplayResultsData;
+  datasetMode: DatasetMode;
 }
 
-export function ArmCharts({ activeArm, onSelectArm }: ArmChartsProps) {
+export function ArmCharts({ activeArm, onSelectArm, results, datasetMode }: ArmChartsProps) {
+  const isLive = datasetMode === 'live';
+
   const qualityData = useMemo(() => {
     const order: { id: ArmId; label: string }[] = [
       { id: 'docs-only', label: 'docs-only (v2)' },
@@ -25,7 +28,7 @@ export function ArmCharts({ activeArm, onSelectArm }: ArmChartsProps) {
       { id: 'pinned-docs-and-source', label: 'pinned+docs (v1)' },
     ];
     return order.map(({ id, label }) => {
-      const s = REPLAY_RESULTS.summary[id];
+      const s = results.summary[id];
       return {
         armId: id,
         label,
@@ -37,7 +40,7 @@ export function ArmCharts({ activeArm, onSelectArm }: ArmChartsProps) {
         passText: `${s.overall_pass_count}/${s.total_cases}`,
       };
     });
-  }, []);
+  }, [results]);
 
   const footprintData = useMemo(() => {
     const order: { id: ArmId; label: string; color: string }[] = [
@@ -46,17 +49,23 @@ export function ArmCharts({ activeArm, onSelectArm }: ArmChartsProps) {
       { id: 'pinned-docs-and-source', label: 'pinned+docs (12 files)', color: '#059669' },
     ];
     return order.map(({ id, label, color }) => {
-      const s = REPLAY_RESULTS.summary[id];
+      const s = results.summary[id];
       return {
         armId: id,
         label,
         chars: s.total_context_chars_searched,
+        tokens: s.total_input_uncached_tokens,
+        cost: s.total_measured_cost,
         files: s.total_context_files_searched,
         passText: `${s.overall_pass_count}/${s.total_cases}`,
         color,
       };
     });
-  }, []);
+  }, [results]);
+
+  const docsSummary = results.summary['docs-only'];
+  const codeSummary = results.summary['code-only'];
+  const pinnedSummary = results.summary['pinned-docs-and-source'];
 
   return (
     <div className="flex h-full flex-col rounded-xl border border-slate-200 bg-white shadow-2xs">
@@ -67,7 +76,9 @@ export function ArmCharts({ activeArm, onSelectArm }: ArmChartsProps) {
             Arm Quality &amp; Context Footprint Comparison
           </h2>
           <p className="text-xs text-slate-500">
-            Controlled synthetic replay across 6 cases (4 answerable, 2 absent)
+            {isLive
+              ? 'Controlled live Lanius osp-gen1 run across 6 cases (4 answerable, 2 absent)'
+              : 'Controlled synthetic replay across 6 cases (4 answerable, 2 absent)'}
           </p>
         </div>
 
@@ -93,13 +104,23 @@ export function ArmCharts({ activeArm, onSelectArm }: ArmChartsProps) {
           <div className="rounded-lg border border-rose-200/80 bg-rose-50/70 px-3 py-2 text-[11px] text-rose-950">
             <span className="font-semibold text-rose-800">Unpinned docs-only trap: </span>
             <span>
-              5/5 valid slices, yet <strong>0/4</strong> right-version evidence + false answer on v2-only <code className="font-mono">jitter_ratio</code>.
+              {docsSummary.valid_spans}/{docsSummary.emitted_spans} valid slices, yet{' '}
+              <strong>
+                {docsSummary.answered_correctly}/{docsSummary.answerable_cases}
+              </strong>{' '}
+              right-version evidence + false answer on v2-only{' '}
+              <code className="font-mono">jitter_ratio</code>.
             </span>
           </div>
           <div className="rounded-lg border border-blue-200/80 bg-blue-50/70 px-3 py-2 text-[11px] text-blue-950">
             <span className="font-semibold text-blue-800">Cheaper code-only win: </span>
             <span>
-              <strong>7,773</strong> vs 11,313 chars (6 vs 12 files) on code-defined defaults (5/6); misses only doc-only <strong className="font-mono">C03</strong>.
+              <strong>{codeSummary.total_context_chars_searched.toLocaleString()}</strong> vs{' '}
+              {pinnedSummary.total_context_chars_searched.toLocaleString()} chars (
+              {codeSummary.overall_pass_count}/6 vs {pinnedSummary.overall_pass_count}/6);{' '}
+              {isLive
+                ? 'both pinned arms miss C03 (false abstention) with 0 wrong-version errors.'
+                : 'misses only doc-only C03.'}
             </span>
           </div>
         </div>
@@ -111,7 +132,8 @@ export function ArmCharts({ activeArm, onSelectArm }: ArmChartsProps) {
               Pass Rate, Right-Version Evidence &amp; Abstention Accuracy (%)
             </span>
             <span className="font-mono text-[10px] text-slate-500">
-              Wrong-ver failures: 4 · 0 · 0
+              Wrong-ver failures: {docsSummary.wrong_version_failures} ·{' '}
+              {codeSummary.wrong_version_failures} · {pinnedSummary.wrong_version_failures}
             </span>
           </div>
           <div className="h-[185px] w-full">
@@ -194,7 +216,9 @@ export function ArmCharts({ activeArm, onSelectArm }: ArmChartsProps) {
               Total Context Footprint Searched (Characters)
             </span>
             <span className="font-mono text-[10px] text-slate-500">
-              Chars ≠ billed tokens · live tokens: null
+              {isLive
+                ? `Measured tokens: ${docsSummary.total_input_uncached_tokens?.toLocaleString()} · ${codeSummary.total_input_uncached_tokens?.toLocaleString()} · ${pinnedSummary.total_input_uncached_tokens?.toLocaleString()}`
+                : 'Chars ≠ billed tokens · live tokens: null'}
             </span>
           </div>
           <div className="h-[145px] w-full">
@@ -235,8 +259,10 @@ export function ArmCharts({ activeArm, onSelectArm }: ArmChartsProps) {
                     border: '1px solid #cbd5e1',
                     fontSize: '11px',
                   }}
-                  formatter={(value: number) => [
-                    `${value.toLocaleString()} chars (tokens: null)`,
+                  formatter={(value: number, _name: string, item: { payload?: { tokens?: number | null; cost?: number | null } }) => [
+                    item?.payload?.tokens != null
+                      ? `${value.toLocaleString()} chars · ${item.payload.tokens.toLocaleString()} tok ($${(item.payload.cost ?? 0).toFixed(6)})`
+                      : `${value.toLocaleString()} chars (tokens: null)`,
                     'Context searched',
                   ]}
                 />

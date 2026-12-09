@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from .corpus import SourceDocument
-from .receipts import EvidenceReceipt, build_receipt
+from .receipts import EvidenceReceipt, build_receipt, verify_receipt
 
 DEFAULT_API_BASE = "https://api.lanius.ai"
 DEFAULT_MODEL = "osp-gen1"
@@ -60,6 +60,9 @@ class LiveExtractResult:
     input_uncached_tokens: int | None
     measured_cost: float | None
     error_message: str | None = None
+    spans: tuple[EvidenceReceipt, ...] = ()
+    evidence_spans: tuple[EvidenceReceipt, ...] = ()
+    diagnostics_note: str | None = None
 
 
 def _redact_secret(text: str, secret: str) -> str:
@@ -209,6 +212,42 @@ class LaniusClient:
             end_to_end_ms=elapsed_ms,
         )
 
+    @staticmethod
+    def _build_span_receipt(
+        raw_span: dict[str, Any],
+        docs_by_id: dict[str, SourceDocument],
+    ) -> tuple[EvidenceReceipt, bool, str | None]:
+        source_id = raw_span.get("source_id")
+        doc = docs_by_id.get(source_id) if isinstance(source_id, str) else None
+        if doc is None:
+            rec = build_receipt(
+                status="answered",
+                source_id=source_id if isinstance(source_id, str) else None,
+                start=raw_span.get("start"),
+                end=raw_span.get("end"),
+                quoted_text=raw_span.get("text"),
+            )
+            return rec, False, f"Returned source_id {source_id!r} was not in submitted sources"
+
+        rec = build_receipt(
+            status="answered",
+            submitted_text=doc.text,
+            source_id=doc.source_id,
+            package=doc.package,
+            version=doc.version,
+            tag=doc.tag,
+            repo=doc.repo,
+            commit=doc.commit,
+            path=doc.path,
+            source_kind=doc.source_kind,
+            start=raw_span.get("start"),
+            end=raw_span.get("end"),
+            quoted_text=raw_span.get("text"),
+        )
+        validation = verify_receipt(rec, doc.text)
+        err = "; ".join(validation.reasons) if not validation.is_valid else None
+        return rec, validation.is_valid, err
+
     def parse_response(
         self,
         *,
@@ -216,7 +255,7 @@ class LaniusClient:
         docs_by_id: dict[str, SourceDocument],
         end_to_end_ms: float,
     ) -> LiveExtractResult:
-        """Parse a verified /v1/extract 200 JSON payload into an EvidenceReceipt."""
+        """Parse a verified /v1/extract 200 JSON payload into validated span & evidence receipts."""
         request_id = data.get("request_id")
         model = data.get("model") or self._config.model
         api_status = data.get("status")
@@ -232,14 +271,21 @@ class LaniusClient:
             float(amount_nano) / 1_000_000_000.0 if amount_nano is not None else None
         )
 
-        spans = data.get("spans") or []
-        evidence_spans = data.get("evidence") or []
-        candidate_spans = spans if spans else evidence_spans
+        raw_spans = data.get("spans")
+        spans_list = [s for s in raw_spans if isinstance(s, dict)] if isinstance(raw_spans, list) else []
+        raw_evidence = data.get("evidence")
+        evidence_list = (
+            [s for s in raw_evidence if isinstance(s, dict)] if isinstance(raw_evidence, list) else []
+        )
 
-        if api_status in {"empty", "insufficient"} or not candidate_spans:
-            mapped_status = "abstained" if api_status in {"empty", "insufficient", "answered"} else "ambiguous"
+        if api_status in {"empty", "insufficient"}:
+            note = (
+                f"api_status={api_status}; ignored {len(spans_list)} low-confidence span(s)"
+                if spans_list
+                else f"api_status={api_status}"
+            )
             return LiveExtractResult(
-                receipt=build_receipt(status=mapped_status),
+                receipt=build_receipt(status="abstained"),
                 answer=None,
                 request_id=request_id,
                 model=model,
@@ -248,11 +294,12 @@ class LaniusClient:
                 provider_latency_ms=provider_latency_ms,
                 input_uncached_tokens=input_uncached_tokens,
                 measured_cost=measured_cost,
+                diagnostics_note=note,
             )
 
-        if api_status == "partial":
+        if api_status not in {"answered", "partial"}:
             return LiveExtractResult(
-                receipt=build_receipt(status="ambiguous"),
+                receipt=build_receipt(status="error"),
                 answer=None,
                 request_id=request_id,
                 model=model,
@@ -261,21 +308,14 @@ class LaniusClient:
                 provider_latency_ms=provider_latency_ms,
                 input_uncached_tokens=input_uncached_tokens,
                 measured_cost=measured_cost,
+                error_message=f"unexpected_api_status:{api_status}",
+                diagnostics_note=f"api_status={api_status}",
             )
 
-        primary = candidate_spans[0]
-        source_id = primary.get("source_id")
-        doc = docs_by_id.get(source_id)
-        if doc is None:
+        if not spans_list:
             return LiveExtractResult(
-                receipt=build_receipt(
-                    status="answered",
-                    source_id=source_id,
-                    start=primary.get("start"),
-                    end=primary.get("end"),
-                    quoted_text=primary.get("text"),
-                ),
-                answer=primary.get("text"),
+                receipt=build_receipt(status="error"),
+                answer=None,
                 request_id=request_id,
                 model=model,
                 api_status=api_status,
@@ -283,27 +323,43 @@ class LaniusClient:
                 provider_latency_ms=provider_latency_ms,
                 input_uncached_tokens=input_uncached_tokens,
                 measured_cost=measured_cost,
-                error_message=f"Returned source_id {source_id!r} was not in submitted sources",
+                error_message=f"missing_spans_for_status:{api_status}",
+                diagnostics_note=f"api_status={api_status}",
             )
 
-        receipt = build_receipt(
-            status="answered",
-            submitted_text=doc.text,
-            source_id=doc.source_id,
-            package=doc.package,
-            version=doc.version,
-            tag=doc.tag,
-            repo=doc.repo,
-            commit=doc.commit,
-            path=doc.path,
-            source_kind=doc.source_kind,
-            start=primary.get("start"),
-            end=primary.get("end"),
-            quoted_text=primary.get("text"),
+        parsed_spans: list[EvidenceReceipt] = []
+        span_errors: list[str] = []
+        for sp in spans_list:
+            rec, is_valid, err = self._build_span_receipt(sp, docs_by_id)
+            parsed_spans.append(rec)
+            if not is_valid and err:
+                span_errors.append(err)
+
+        validated_evidence: list[EvidenceReceipt] = []
+        invalid_evidence_count = 0
+        for ev in evidence_list:
+            ev_rec, ev_valid, _ = self._build_span_receipt(ev, docs_by_id)
+            if ev_valid:
+                validated_evidence.append(ev_rec)
+            else:
+                invalid_evidence_count += 1
+
+        diag_parts: list[str] = []
+        if api_status != "answered":
+            diag_parts.append(f"api_status={api_status}")
+        if invalid_evidence_count:
+            diag_parts.append(f"dropped {invalid_evidence_count} invalid evidence span(s)")
+
+        primary_receipt = parsed_spans[0]
+        answer_texts = [r.quoted_text for r in parsed_spans if r.quoted_text]
+        answer = (
+            "; ".join(answer_texts)
+            if len(answer_texts) > 1
+            else (primary_receipt.quoted_text if primary_receipt.quoted_text is not None else None)
         )
         return LiveExtractResult(
-            receipt=receipt,
-            answer=primary.get("text"),
+            receipt=primary_receipt,
+            answer=answer,
             request_id=request_id,
             model=model,
             api_status=api_status,
@@ -311,4 +367,8 @@ class LaniusClient:
             provider_latency_ms=provider_latency_ms,
             input_uncached_tokens=input_uncached_tokens,
             measured_cost=measured_cost,
+            error_message="; ".join(span_errors) if span_errors else None,
+            spans=tuple(parsed_spans),
+            evidence_spans=tuple(validated_evidence),
+            diagnostics_note="; ".join(diag_parts) if diag_parts else None,
         )

@@ -2,6 +2,7 @@ import lockfileJson from '../../../fixtures/project/deps.lock.json';
 import manifestJson from '../../../fixtures/manifest.json';
 import goldJson from '../../../fixtures/gold.json';
 import replayResultsJson from '../../../examples/fixture_replay_results.json';
+import liveResultsJson from '../../../examples/live_osp_gen1_report.json';
 
 import lk14DocsRaw from '../../../fixtures/packages/ledgerkit/v1.4.0/docs/api.md?raw';
 import lk14SrcRaw from '../../../fixtures/packages/ledgerkit/v1.4.0/src/ledgerkit/exporter.py?raw';
@@ -26,6 +27,8 @@ export const LOCKFILE = lockfileJson as unknown as LockfileData;
 export const MANIFEST = manifestJson as unknown as ManifestData;
 export const GOLD = goldJson as unknown as GoldData;
 export const REPLAY_RESULTS = replayResultsJson as unknown as ReplayResultsData;
+export const LIVE_RESULTS = liveResultsJson as unknown as ReplayResultsData;
+export const LIVE_RUN_DATE = LIVE_RESULTS.executed_at_utc.slice(0, 10);
 
 const RAW_BY_SOURCE_ID: Record<string, string> = {
   'ledgerkit@v1.4.0:docs/api.md': lk14DocsRaw,

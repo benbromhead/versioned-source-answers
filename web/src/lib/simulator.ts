@@ -10,6 +10,7 @@ import type {
   ArmId,
   PackageName,
   ReplayCaseRow,
+  ReplayResultsData,
   SimulatedCaseOutcome,
   VersionPinSelection,
 } from '../types/versioned';
@@ -86,8 +87,12 @@ export interface SimulationSummary {
   rows: SimulatedCaseOutcome[];
 }
 
-function findReplayRow(caseId: string, arm: ArmId): ReplayCaseRow {
-  const found = REPLAY_RESULTS.cases.find((r) => r.case_id === caseId && r.arm === arm);
+function findReplayRow(
+  caseId: string,
+  arm: ArmId,
+  results: ReplayResultsData,
+): ReplayCaseRow {
+  const found = results.cases.find((r) => r.case_id === caseId && r.arm === arm);
   if (!found) {
     throw new Error(`Missing replay row for ${caseId} (${arm})`);
   }
@@ -97,6 +102,7 @@ function findReplayRow(caseId: string, arm: ArmId): ReplayCaseRow {
 export function runVersionPinSimulation(
   arm: ArmId,
   pins: VersionPinSelection,
+  results: ReplayResultsData = REPLAY_RESULTS,
 ): SimulationSummary {
   const rows: SimulatedCaseOutcome[] = MANIFEST.cases.map((task) => {
     const lockedVer = LOCKFILE.packages[task.package].version;
@@ -110,11 +116,11 @@ export function runVersionPinSimulation(
     //   unpinned v2 behavior (producing wrong_version_evidence & false_answer_on_absent).
     let effectiveRow: ReplayCaseRow;
     if (arm === 'docs-only') {
-      effectiveRow = findReplayRow(task.case_id, 'docs-only');
+      effectiveRow = findReplayRow(task.case_id, 'docs-only', results);
     } else if (drifted) {
-      effectiveRow = findReplayRow(task.case_id, 'docs-only');
+      effectiveRow = findReplayRow(task.case_id, 'docs-only', results);
     } else {
-      effectiveRow = findReplayRow(task.case_id, arm);
+      effectiveRow = findReplayRow(task.case_id, arm, results);
     }
 
     const passed =

@@ -1,4 +1,5 @@
 export type ArmId = 'docs-only' | 'code-only' | 'pinned-docs-and-source';
+export type DatasetMode = 'live' | 'fixture';
 export type PackageName = 'ledgerkit' | 'retrypolicy';
 export type SourceKind = 'docs' | 'source';
 
@@ -98,9 +99,11 @@ export interface ReplayCaseRow {
     | 'correct_evidence'
     | 'correct_abstention'
     | 'wrong_version_evidence'
+    | 'wrong_evidence'
     | 'false_abstention'
     | 'false_answer_on_absent'
     | 'invalid_span'
+    | 'ambiguous'
     | 'error';
   valid_span: boolean | null;
   right_evidence: boolean | null;
@@ -127,6 +130,7 @@ export interface ReplayCaseRow {
   receipt: ReplayReceipt;
   validation_errors: string[];
   error_message: string | null;
+  request_id?: string | null;
 }
 
 export interface ArmSummaryData {

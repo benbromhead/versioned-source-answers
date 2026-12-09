@@ -12,7 +12,13 @@ import {
 } from 'lucide-react';
 import { CASE_SHORT_LABELS } from '../data/fixtures';
 import { auditPackagePin, runVersionPinSimulation } from '../lib/simulator';
-import type { ArmId, ReplayCaseRow, VersionPinSelection } from '../types/versioned';
+import type {
+  ArmId,
+  DatasetMode,
+  ReplayCaseRow,
+  ReplayResultsData,
+  VersionPinSelection,
+} from '../types/versioned';
 
 interface LockfileSimulatorProps {
   arm: ArmId;
@@ -21,13 +27,9 @@ interface LockfileSimulatorProps {
   onChangePins: (pins: VersionPinSelection) => void;
   selectedCaseId: string;
   onSelectCase: (caseId: string, shouldScroll?: boolean) => void;
+  results: ReplayResultsData;
+  datasetMode: DatasetMode;
 }
-
-const ARM_OPTIONS: { id: ArmId; label: string; sub: string }[] = [
-  { id: 'pinned-docs-and-source', label: 'pinned-docs-and-source', sub: '6/6 · 12 files' },
-  { id: 'code-only', label: 'code-only', sub: '5/6 · 6 files' },
-  { id: 'docs-only', label: 'docs-only (unpinned)', sub: '1/6 · v2 docs' },
-];
 
 function outcomePill(outcome: ReplayCaseRow['outcome']) {
   switch (outcome) {
@@ -77,9 +79,34 @@ export function LockfileSimulator({
   onChangePins,
   selectedCaseId,
   onSelectCase,
+  results,
+  datasetMode,
 }: LockfileSimulatorProps) {
   const effectiveLedgerkitVer = arm === 'docs-only' ? '2.0.0' : pins.ledgerkit;
   const effectiveRetryVer = arm === 'docs-only' ? '2.1.0' : pins.retrypolicy;
+
+  const armOptions: { id: ArmId; label: string; sub: string }[] = useMemo(() => {
+    const p = results.summary['pinned-docs-and-source'];
+    const c = results.summary['code-only'];
+    const d = results.summary['docs-only'];
+    return [
+      {
+        id: 'pinned-docs-and-source',
+        label: 'pinned-docs-and-source',
+        sub: `${p.overall_pass_count}/6 · 12 files`,
+      },
+      {
+        id: 'code-only',
+        label: 'code-only',
+        sub: `${c.overall_pass_count}/6 · 6 files`,
+      },
+      {
+        id: 'docs-only',
+        label: 'docs-only (unpinned)',
+        sub: `${d.overall_pass_count}/6 · v2 docs`,
+      },
+    ];
+  }, [results]);
 
   const lkAudit = useMemo(
     () => auditPackagePin('ledgerkit', effectiveLedgerkitVer),
@@ -90,7 +117,7 @@ export function LockfileSimulator({
     [effectiveRetryVer],
   );
 
-  const sim = useMemo(() => runVersionPinSimulation(arm, pins), [arm, pins]);
+  const sim = useMemo(() => runVersionPinSimulation(arm, pins, results), [arm, pins, results]);
 
   const anyDrift = lkAudit.isDrifted || rpAudit.isDrifted;
 
@@ -169,7 +196,7 @@ export function LockfileSimulator({
             </span>
           </div>
           <div className="grid grid-cols-3 gap-1.5">
-            {ARM_OPTIONS.map((opt) => {
+            {armOptions.map((opt) => {
               const active = arm === opt.id;
               return (
                 <button
@@ -276,8 +303,10 @@ export function LockfileSimulator({
             {anyDrift
               ? `Version drift active: ${sim.wrongVersionCount} wrong_version_evidence + ${sim.falseAnswerOnAbsentCount} false_answer_on_absent`
               : sim.falseAbstentionCount > 0
-                ? `Lockfile verified (0 wrong-version); code-only misses 1 doc-only contract (C03)`
-                : `All lockfile SHA-256 digests match · 6/6 verified outcomes (0 version drift)`}
+                ? datasetMode === 'live'
+                  ? `Lockfile verified (0 wrong-version); ${arm} has ${sim.falseAbstentionCount} honest false abstention (C03)`
+                  : `Lockfile verified (0 wrong-version); code-only misses 1 doc-only contract (C03)`
+                : `All lockfile SHA-256 digests match · ${sim.passCount}/${sim.totalCases} verified outcomes (0 version drift)`}
           </span>
           <span className="font-mono text-[10px] font-semibold">
             {sim.passCount}/{sim.totalCases} PASS

@@ -35,8 +35,20 @@
           "required_substrings": ["def list_entries(", "page_token: str | None = None"]
         },
         {
+          "source_id": "ledgerkit@v1.4.0:src/ledgerkit/exporter.py",
+          "required_substrings": ["page_token"],
+          "line_start": 33,
+          "line_end": 38
+        },
+        {
           "source_id": "ledgerkit@v1.4.0:docs/api.md",
           "required_substrings": ["list_entries", "page_token"]
+        },
+        {
+          "source_id": "ledgerkit@v1.4.0:docs/api.md",
+          "required_substrings": ["page_token"],
+          "line_start": 16,
+          "line_end": 16
         }
       ],
       "trap_version": "2.0.0",

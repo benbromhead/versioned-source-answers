@@ -165,3 +165,119 @@ def test_live_client_parses_verified_extract_response_and_redacts_repr() -> None
     assert parsed.receipt.quoted_text == quote
     assert parsed.receipt.line_start == 20
     assert parsed.receipt.line_end == 21
+    assert len(parsed.spans) == 1
+    assert parsed.evidence_spans == ()
+
+
+def test_live_client_validates_evidence_spans_and_handles_empty_with_trailing_span() -> None:
+    config = LiveConfig(api_key="sk-test-key", max_calls=4)
+    manifest = load_input_manifest()
+    sources = select_arm_sources(manifest, "ledgerkit", "code-only")
+    doc = sources[0]
+    client = LaniusClient(config)
+
+    # 1. Valid answer span + valid surrounding evidence span + invalid evidence span (dropped)
+    sig_quote = (
+        "def list_entries(\n"
+        "    ledger: list[LedgerEntry],\n"
+        "    *,\n"
+        "    page_token: str | None = None,\n"
+        "    limit: int = 50,\n"
+        ") -> tuple[list[LedgerEntry], str | None]:"
+    )
+    sig_start = doc.text.index(sig_quote)
+    sig_end = sig_start + len(sig_quote)
+    tok_start = sig_start + sig_quote.index("page_token")
+    tok_end = tok_start + len("page_token")
+
+    res = client.parse_response(
+        data={
+            "request_id": "req_ev_01",
+            "model": "osp-gen1",
+            "status": "answered",
+            "spans": [
+                {
+                    "source_id": doc.source_id,
+                    "start": tok_start,
+                    "end": tok_end,
+                    "text": "page_token",
+                }
+            ],
+            "evidence": [
+                {
+                    "source_id": doc.source_id,
+                    "start": sig_start,
+                    "end": sig_end,
+                    "text": sig_quote,
+                },
+                {
+                    "source_id": doc.source_id,
+                    "start": 0,
+                    "end": 5,
+                    "text": "BAD_SLICE",
+                },
+            ],
+            "diagnostics": {"latency_ms": 38.4},
+            "billing": {"input_tokens": 556, "amount_nano_usd": 16680},
+        },
+        docs_by_id={doc.source_id: doc},
+        end_to_end_ms=210.0,
+    )
+    assert res.request_id == "req_ev_01"
+    assert res.receipt.status == "answered"
+    assert res.receipt.quoted_text == "page_token"
+    assert res.receipt.line_start == 36
+    assert len(res.spans) == 1
+    assert len(res.evidence_spans) == 1
+    assert res.evidence_spans[0].quoted_text == sig_quote
+    assert res.diagnostics_note is not None and "dropped 1 invalid evidence span" in res.diagnostics_note
+
+    # 2. status="empty" and status="insufficient" with trailing low-confidence span -> abstained
+    for raw_status in ("empty", "insufficient"):
+        abstained = client.parse_response(
+            data={
+                "request_id": f"req_{raw_status}",
+                "model": "osp-gen1",
+                "status": raw_status,
+                "spans": [
+                    {
+                        "source_id": doc.source_id,
+                        "start": tok_start,
+                        "end": tok_end,
+                        "text": "page_token",
+                        "score": 0.12,
+                    }
+                ],
+                "diagnostics": {"latency_ms": 22.0},
+                "billing": {"input_tokens": 200, "amount_nano_usd": 6000},
+            },
+            docs_by_id={doc.source_id: doc},
+            end_to_end_ms=95.0,
+        )
+        assert abstained.receipt.status == "abstained"
+        assert abstained.answer is None
+        assert abstained.spans == ()
+        assert abstained.evidence_spans == ()
+        assert abstained.error_message is None
+        assert abstained.api_status == raw_status
+        assert abstained.diagnostics_note is not None
+        assert f"api_status={raw_status}" in abstained.diagnostics_note
+        assert "ignored 1 low-confidence span" in abstained.diagnostics_note
+
+    # 3. Explicit status="error" -> error (not abstained)
+    err_res = client.parse_response(
+        data={"request_id": "req_err", "model": "osp-gen1", "status": "error", "spans": []},
+        docs_by_id={doc.source_id: doc},
+        end_to_end_ms=40.0,
+    )
+    assert err_res.receipt.status == "error"
+    assert err_res.error_message == "unexpected_api_status:error"
+
+    # 4. Malformed status="answered" with 0 spans -> error (not abstained)
+    zero_res = client.parse_response(
+        data={"request_id": "req_zero", "model": "osp-gen1", "status": "answered", "spans": []},
+        docs_by_id={doc.source_id: doc},
+        end_to_end_ms=40.0,
+    )
+    assert zero_res.receipt.status == "error"
+    assert zero_res.error_message == "missing_spans_for_status:answered"

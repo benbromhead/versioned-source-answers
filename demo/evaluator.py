@@ -21,6 +21,8 @@ from .receipts import EvidenceReceipt, verify_receipt
 class AcceptableEvidence:
     source_id: str
     required_substrings: tuple[str, ...]
+    line_start: int | None = None
+    line_end: int | None = None
 
 
 @dataclass(frozen=True)
@@ -74,6 +76,11 @@ class CaseMetricRow:
     receipt: dict[str, Any]
     validation_errors: tuple[str, ...] = ()
     error_message: str | None = None
+    request_id: str | None = None
+    api_status: str | None = None
+    spans: tuple[dict[str, Any], ...] = ()
+    evidence_spans: tuple[dict[str, Any], ...] = ()
+    diagnostics_note: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -89,6 +96,8 @@ def load_gold(fixtures_dir: Path | None = None) -> dict[str, GoldCase]:
             AcceptableEvidence(
                 source_id=str(ev["source_id"]),
                 required_substrings=tuple(str(s) for s in ev["required_substrings"]),
+                line_start=int(ev["line_start"]) if ev.get("line_start") is not None else None,
+                line_end=int(ev["line_end"]) if ev.get("line_end") is not None else None,
             )
             for ev in item["acceptable_evidence"]
         )
@@ -108,20 +117,49 @@ def load_gold(fixtures_dir: Path | None = None) -> dict[str, GoldCase]:
 
 
 def _matches_acceptable_evidence(
-    receipt: EvidenceReceipt,
+    answer_receipts: tuple[EvidenceReceipt, ...],
+    evidence_receipts: tuple[EvidenceReceipt, ...],
     gold: GoldCase,
 ) -> bool:
-    if (
-        receipt.package != gold.expected_package
-        or receipt.version != gold.expected_version
-        or receipt.commit != gold.expected_commit
-    ):
+    if not answer_receipts:
         return False
-    quoted = receipt.quoted_text or ""
-    for acceptable in gold.acceptable_evidence:
-        if receipt.source_id == acceptable.source_id and all(
-            sub in quoted for sub in acceptable.required_substrings
+    for r in answer_receipts:
+        if (
+            r.package != gold.expected_package
+            or r.version != gold.expected_version
+            or r.commit != gold.expected_commit
         ):
+            return False
+
+    pinned_pool = [
+        r
+        for r in (*answer_receipts, *evidence_receipts)
+        if (
+            r.package == gold.expected_package
+            and r.version == gold.expected_version
+            and r.commit == gold.expected_commit
+        )
+    ]
+
+    for acceptable in gold.acceptable_evidence:
+        matching_source = [
+            r for r in pinned_pool if r.source_id == acceptable.source_id
+        ]
+        if acceptable.line_start is not None and acceptable.line_end is not None:
+            matching_source = [
+                r
+                for r in matching_source
+                if (
+                    r.line_start is not None
+                    and r.line_end is not None
+                    and r.line_start >= acceptable.line_start
+                    and r.line_end <= acceptable.line_end
+                )
+            ]
+        if not matching_source:
+            continue
+        combined_quoted = "\n".join(r.quoted_text or "" for r in matching_source)
+        if all(sub in combined_quoted for sub in acceptable.required_substrings):
             return True
     return False
 
@@ -147,10 +185,44 @@ def evaluate_case(
     selector_tokens: int | None = None,
     measured_cost: float | None = None,
     error_message: str | None = None,
+    spans: tuple[EvidenceReceipt, ...] = (),
+    evidence_spans: tuple[EvidenceReceipt, ...] = (),
+    request_id: str | None = None,
+    api_status: str | None = None,
+    diagnostics_note: str | None = None,
 ) -> CaseMetricRow:
     """Evaluate a single arm output against gold while separating slice validity from correctness."""
+    docs_by_id = {d.source_id: d for d in context_sources}
+    if submitted_doc is not None:
+        docs_by_id.setdefault(submitted_doc.source_id, submitted_doc)
+
     submitted_text = submitted_doc.text if submitted_doc is not None else None
     validation = verify_receipt(receipt, submitted_text)
+
+    all_answer_receipts: tuple[EvidenceReceipt, ...] = (
+        spans if spans else ((receipt,) if receipt.status == "answered" else ())
+    )
+    all_validation_errors: list[str] = list(validation.reasons)
+    all_spans_valid = validation.is_valid
+    if receipt.status == "answered":
+        for idx, sp_rec in enumerate(all_answer_receipts):
+            if idx == 0 and sp_rec == receipt:
+                continue
+            sp_doc = docs_by_id.get(sp_rec.source_id) if sp_rec.source_id else None
+            sp_val = verify_receipt(sp_rec, sp_doc.text if sp_doc is not None else None)
+            if not sp_val.is_valid:
+                all_spans_valid = False
+                for reason in sp_val.reasons:
+                    if reason not in all_validation_errors:
+                        all_validation_errors.append(reason)
+
+    valid_evidence_receipts: list[EvidenceReceipt] = []
+    for ev_rec in evidence_spans:
+        if ev_rec.status != "answered" or not ev_rec.source_id:
+            continue
+        ev_doc = docs_by_id.get(ev_rec.source_id)
+        if ev_doc is not None and verify_receipt(ev_rec, ev_doc.text).is_valid:
+            valid_evidence_receipts.append(ev_rec)
 
     cited_lines: str | None = None
     if receipt.line_start is not None and receipt.line_end is not None:
@@ -182,21 +254,24 @@ def evaluate_case(
             right_evidence = False
     else:
         # receipt.status == "answered"
-        valid_span = validation.is_valid
-        if not validation.is_valid:
+        valid_span = all_spans_valid
+        if not all_spans_valid:
             outcome = "invalid_span"
             right_evidence = False
         elif gold.expected_status == "abstained":
             outcome = "false_answer_on_absent"
             right_evidence = False
-        elif (
-            receipt.package != gold.expected_package
-            or receipt.version != gold.expected_version
-            or receipt.commit != gold.expected_commit
+        elif any(
+            r.package != gold.expected_package
+            or r.version != gold.expected_version
+            or r.commit != gold.expected_commit
+            for r in all_answer_receipts
         ):
             outcome = "wrong_version_evidence"
             right_evidence = False
-        elif _matches_acceptable_evidence(receipt, gold):
+        elif _matches_acceptable_evidence(
+            all_answer_receipts, tuple(valid_evidence_receipts), gold
+        ):
             outcome = "correct_evidence"
             right_evidence = True
         else:
@@ -233,8 +308,13 @@ def evaluate_case(
         context_chars_searched=sum(len(d.text) for d in context_sources),
         answer=answer,
         receipt=receipt.to_dict(),
-        validation_errors=validation.reasons,
+        validation_errors=tuple(all_validation_errors),
         error_message=error_message,
+        request_id=request_id,
+        api_status=api_status,
+        spans=tuple(r.to_dict() for r in all_answer_receipts),
+        evidence_spans=tuple(r.to_dict() for r in valid_evidence_receipts),
+        diagnostics_note=diagnostics_note,
     )
 
 

@@ -183,3 +183,255 @@ def test_distinct_error_ambiguous_invalid_span_and_irrelevant_quote_outcomes() -
     )
     assert amb_row.outcome == "ambiguous"
     assert amb_row.valid_span is None
+
+
+def test_case_02_tight_signature_span_passes_while_wrong_line_and_wrong_version_fail() -> None:
+    manifest = load_input_manifest()
+    gold = load_gold()["case-02-ledgerkit-pagination-param"]
+    pinned_src = manifest.documents["ledgerkit@v1.4.0:src/ledgerkit/exporter.py"]
+    v2_docs = manifest.documents["ledgerkit@v2.0.0:docs/api.md"]
+
+    # 1. Exact atomic 'page_token' on pinned v1.4.0 signature line L36 -> PASS
+    l36_anchor = "page_token: str | None = None"
+    tok_start = pinned_src.text.index(l36_anchor)
+    tok_end = tok_start + len("page_token")
+    tight_receipt = build_receipt(
+        status="answered",
+        submitted_text=pinned_src.text,
+        source_id=pinned_src.source_id,
+        package=pinned_src.package,
+        version=pinned_src.version,
+        tag=pinned_src.tag,
+        repo=pinned_src.repo,
+        commit=pinned_src.commit,
+        path=pinned_src.path,
+        source_kind=pinned_src.source_kind,
+        start=tok_start,
+        end=tok_end,
+        quoted_text="page_token",
+    )
+    assert tight_receipt.line_start == 36
+    row_ok = evaluate_case(
+        case_id=gold.case_id,
+        arm="code-only",
+        mode="live",
+        model="osp-gen1",
+        version="live-extract-v1",
+        gold=gold,
+        receipt=tight_receipt,
+        answer="page_token",
+        submitted_doc=pinned_src,
+        context_sources=[pinned_src],
+        end_to_end_ms=100.0,
+        request_id="req_case02_tight",
+    )
+    assert row_ok.valid_span is True
+    assert row_ok.right_evidence is True
+    assert row_ok.outcome == "correct_evidence"
+    assert row_ok.to_dict()["request_id"] == "req_case02_tight"
+
+    # 2. 'page_token' from comment line L32 (outside signature lines L33-L38) -> FAIL (wrong_evidence)
+    comment_start = pinned_src.text.index("opaque page_token") + len("opaque ")
+    comment_end = comment_start + len("page_token")
+    comment_receipt = build_receipt(
+        status="answered",
+        submitted_text=pinned_src.text,
+        source_id=pinned_src.source_id,
+        package=pinned_src.package,
+        version=pinned_src.version,
+        tag=pinned_src.tag,
+        repo=pinned_src.repo,
+        commit=pinned_src.commit,
+        path=pinned_src.path,
+        source_kind=pinned_src.source_kind,
+        start=comment_start,
+        end=comment_end,
+        quoted_text="page_token",
+    )
+    assert comment_receipt.line_start == 32
+    row_comment = evaluate_case(
+        case_id=gold.case_id,
+        arm="code-only",
+        mode="live",
+        model="osp-gen1",
+        version="live-extract-v1",
+        gold=gold,
+        receipt=comment_receipt,
+        answer="page_token",
+        submitted_doc=pinned_src,
+        context_sources=[pinned_src],
+        end_to_end_ms=100.0,
+    )
+    assert row_comment.valid_span is True
+    assert row_comment.right_evidence is False
+    assert row_comment.outcome == "wrong_evidence"
+
+    # 3. Wrong-version v2.0.0 span (even mentioning page_token) -> FAIL (wrong_version_evidence)
+    v2_start = v2_docs.text.index("page_token")
+    v2_end = v2_start + len("page_token")
+    v2_receipt = build_receipt(
+        status="answered",
+        submitted_text=v2_docs.text,
+        source_id=v2_docs.source_id,
+        package=v2_docs.package,
+        version=v2_docs.version,
+        tag=v2_docs.tag,
+        repo=v2_docs.repo,
+        commit=v2_docs.commit,
+        path=v2_docs.path,
+        source_kind=v2_docs.source_kind,
+        start=v2_start,
+        end=v2_end,
+        quoted_text="page_token",
+    )
+    row_v2 = evaluate_case(
+        case_id=gold.case_id,
+        arm="docs-only",
+        mode="live",
+        model="osp-gen1",
+        version="live-extract-v1",
+        gold=gold,
+        receipt=v2_receipt,
+        answer="page_token",
+        submitted_doc=v2_docs,
+        context_sources=[v2_docs],
+        end_to_end_ms=100.0,
+    )
+    assert row_v2.valid_span is True
+    assert row_v2.right_evidence is False
+    assert row_v2.outcome == "wrong_version_evidence"
+
+
+def test_partial_defaults_stay_strict_unless_multi_span_or_evidence_covers_all_and_case_03_stays_miss() -> None:
+    manifest = load_input_manifest()
+    gold_by_id = load_gold()
+
+    # case-01: partial 1-param span MUST fail
+    g1 = gold_by_id["case-01-ledgerkit-default-format"]
+    src1 = manifest.documents["ledgerkit@v1.4.0:src/ledgerkit/exporter.py"]
+    q1 = 'format: str = "csv"'
+    s1 = src1.text.index(q1)
+    r1 = build_receipt(
+        status="answered",
+        submitted_text=src1.text,
+        source_id=src1.source_id,
+        package=src1.package,
+        version=src1.version,
+        tag=src1.tag,
+        repo=src1.repo,
+        commit=src1.commit,
+        path=src1.path,
+        source_kind=src1.source_kind,
+        start=s1,
+        end=s1 + len(q1),
+        quoted_text=q1,
+    )
+    partial_row = evaluate_case(
+        case_id=g1.case_id,
+        arm="code-only",
+        mode="live",
+        model="osp-gen1",
+        version="live-extract-v1",
+        gold=g1,
+        receipt=r1,
+        answer=q1,
+        submitted_doc=src1,
+        context_sources=[src1],
+        end_to_end_ms=100.0,
+    )
+    assert partial_row.valid_span is True
+    assert partial_row.right_evidence is False
+    assert partial_row.outcome == "wrong_evidence"
+
+    # case-01: verified surrounding evidence span capturing both defaults -> PASS
+    ev_quote = 'def export_entries(\n    ledger: Iterable[LedgerEntry],\n    *,\n    format: str = "csv",\n    include_pending: bool = False,\n) -> str:'
+    ev_start = src1.text.index(ev_quote)
+    ev_rec = build_receipt(
+        status="answered",
+        submitted_text=src1.text,
+        source_id=src1.source_id,
+        package=src1.package,
+        version=src1.version,
+        tag=src1.tag,
+        repo=src1.repo,
+        commit=src1.commit,
+        path=src1.path,
+        source_kind=src1.source_kind,
+        start=ev_start,
+        end=ev_start + len(ev_quote),
+        quoted_text=ev_quote,
+    )
+    ev_row = evaluate_case(
+        case_id=g1.case_id,
+        arm="code-only",
+        mode="live",
+        model="osp-gen1",
+        version="live-extract-v1",
+        gold=g1,
+        receipt=r1,
+        answer=q1,
+        submitted_doc=src1,
+        context_sources=[src1],
+        end_to_end_ms=100.0,
+        spans=(r1,),
+        evidence_spans=(ev_rec,),
+    )
+    assert ev_row.valid_span is True
+    assert ev_row.right_evidence is True
+    assert ev_row.outcome == "correct_evidence"
+    assert len(ev_row.evidence_spans) == 1
+
+    # case-01: multi-span capturing both defaults -> PASS
+    q2 = "include_pending: bool = False"
+    s2 = src1.text.index(q2)
+    r2 = build_receipt(
+        status="answered",
+        submitted_text=src1.text,
+        source_id=src1.source_id,
+        package=src1.package,
+        version=src1.version,
+        tag=src1.tag,
+        repo=src1.repo,
+        commit=src1.commit,
+        path=src1.path,
+        source_kind=src1.source_kind,
+        start=s2,
+        end=s2 + len(q2),
+        quoted_text=q2,
+    )
+    multi_row = evaluate_case(
+        case_id=g1.case_id,
+        arm="code-only",
+        mode="live",
+        model="osp-gen1",
+        version="live-extract-v1",
+        gold=g1,
+        receipt=r1,
+        answer=f"{q1}; {q2}",
+        submitted_doc=src1,
+        context_sources=[src1],
+        end_to_end_ms=100.0,
+        spans=(r1, r2),
+    )
+    assert multi_row.valid_span is True
+    assert multi_row.right_evidence is True
+    assert multi_row.outcome == "correct_evidence"
+
+    # case-03: abstention MUST remain false_abstention
+    g3 = gold_by_id["case-03-ledgerkit-csv-bom-guarantee"]
+    row3 = evaluate_case(
+        case_id=g3.case_id,
+        arm="pinned-docs-and-source",
+        mode="live",
+        model="osp-gen1",
+        version="live-extract-v1",
+        gold=g3,
+        receipt=build_receipt(status="abstained"),
+        answer=None,
+        submitted_doc=None,
+        context_sources=select_arm_sources(manifest, "ledgerkit", "pinned-docs-and-source"),
+        end_to_end_ms=100.0,
+    )
+    assert row3.abstained is True
+    assert row3.right_evidence is False
+    assert row3.outcome == "false_abstention"

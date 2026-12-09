@@ -12,15 +12,20 @@ import {
   CASE_SHORT_LABELS,
   GOLD,
   MANIFEST,
-  REPLAY_RESULTS,
   SOURCES_BY_ID,
 } from '../data/fixtures';
 import { toCodePoints, verifySpanCoordinates } from '../lib/unicode';
-import type { BundledSourceFile, ReplayCaseRow, SourceKind } from '../types/versioned';
+import type {
+  BundledSourceFile,
+  ReplayCaseRow,
+  ReplayResultsData,
+  SourceKind,
+} from '../types/versioned';
 
 interface VersionDiffViewerProps {
   selectedCaseId: string;
   onSelectCase: (caseId: string) => void;
+  results: ReplayResultsData;
 }
 
 interface HighlightRange {
@@ -214,7 +219,10 @@ function SourceCodePane({
             </p>
           ) : (
             <p className="mt-1 text-[11px] text-slate-600">
-              <strong className="text-slate-800">Abstained:</strong> no supporting span in this version (tokens: null).
+              <strong className="text-slate-800">Abstained:</strong> no supporting span returned
+              {row.input_uncached_tokens !== null
+                ? ` (${row.input_uncached_tokens} tok, ${row.provider_latency_ms?.toFixed(1) ?? '—'} ms prov).`
+                : ' (tokens: null).'}
             </p>
           )}
           {coords && (
@@ -271,7 +279,11 @@ function SourceCodePane({
   );
 }
 
-export function VersionDiffViewer({ selectedCaseId, onSelectCase }: VersionDiffViewerProps) {
+export function VersionDiffViewer({
+  selectedCaseId,
+  onSelectCase,
+  results,
+}: VersionDiffViewerProps) {
   const activeCase = useMemo(
     () => MANIFEST.cases.find((c) => c.case_id === selectedCaseId) ?? MANIFEST.cases[0],
     [selectedCaseId],
@@ -281,17 +293,17 @@ export function VersionDiffViewer({ selectedCaseId, onSelectCase }: VersionDiffV
 
   const pinnedRow = useMemo(
     () =>
-      REPLAY_RESULTS.cases.find(
+      results.cases.find(
         (r) => r.case_id === activeCase?.case_id && r.arm === 'pinned-docs-and-source',
       ),
-    [activeCase],
+    [activeCase, results],
   );
   const docsOnlyRow = useMemo(
     () =>
-      REPLAY_RESULTS.cases.find(
+      results.cases.find(
         (r) => r.case_id === activeCase?.case_id && r.arm === 'docs-only',
       ),
-    [activeCase],
+    [activeCase, results],
   );
 
   const defaultPinnedKind: SourceKind =
@@ -332,7 +344,7 @@ export function VersionDiffViewer({ selectedCaseId, onSelectCase }: VersionDiffV
 
   // Live Unicode offset drift check on ledgerkit@v1.4.0:src/ledgerkit/exporter.py (case-02)
   const exporterV1 = SOURCES_BY_ID['ledgerkit@v1.4.0:src/ledgerkit/exporter.py'];
-  const case02Pinned = REPLAY_RESULTS.cases.find(
+  const case02Pinned = results.cases.find(
     (r) =>
       r.case_id === 'case-02-ledgerkit-pagination-param' && r.arm === 'pinned-docs-and-source',
   );

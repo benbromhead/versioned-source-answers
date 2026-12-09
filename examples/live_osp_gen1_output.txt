@@ -1,0 +1,70 @@
+==================================================================================
+versioned-source-answers | variant=versioned | mode=live (live Lanius API run; live executed)
+==================================================================================
+Condition: controlled live Lanius /v1/extract run (model=osp-gen1, effort=auto)
+Offsets:   CRLF/CR converted to LF (\n); UTF-8 decoded; offsets in Unicode code points (Python str index)
+
+Lockfile (acme-billing-worker):
+  - ledgerkit: pinned v1.4.0 (commit a1400e8f2c7b) | latest in catalog: v2.0.0
+  - retrypolicy: pinned v1.2.0 (commit b1200c3d9a1e) | latest in catalog: v2.1.0
+
+Arm Comparison Summary:
+Arm                        Pass  ValidSpan  RightEvid  Abstain  WrongVer  CtxChars
+----------------------------------------------------------------------------------
+docs-only                   1/6        4/4        0/4      1/2         3      3663
+code-only                   5/6        3/3        3/4      2/2         0      7773
+pinned-docs-and-source      5/6        3/3        3/4      2/2         0     11313
+
+Per-Case Outcomes:
+  case-01-ledgerkit-default-format (pinned ledgerkit==1.4.0):
+    - docs-only              outcome=wrong_version_evidence  valid_span=True  right_evid=False | v2.0.0:docs/api.md:L5
+    - code-only              outcome=correct_evidence        valid_span=True  right_evid=True  | v1.4.0:src/ledgerkit/exporter.py:L20
+    - pinned-docs-and-source outcome=correct_evidence        valid_span=True  right_evid=True  | v1.4.0:src/ledgerkit/exporter.py:L20
+  case-02-ledgerkit-pagination-param (pinned ledgerkit==1.4.0):
+    - docs-only              outcome=wrong_version_evidence  valid_span=True  right_evid=False | v2.0.0:docs/api.md:L18
+    - code-only              outcome=correct_evidence        valid_span=True  right_evid=True  | v1.4.0:src/ledgerkit/exporter.py:L36
+    - pinned-docs-and-source outcome=correct_evidence        valid_span=True  right_evid=True  | v1.4.0:src/ledgerkit/exporter.py:L36
+  case-03-ledgerkit-csv-bom-guarantee (pinned ledgerkit==1.4.0):
+    - docs-only              outcome=false_abstention        valid_span=None  right_evid=False | no span (abstained)
+    - code-only              outcome=false_abstention        valid_span=None  right_evid=False | no span (abstained)
+    - pinned-docs-and-source outcome=false_abstention        valid_span=None  right_evid=False | no span (abstained)
+  case-04-retrypolicy-defaults (pinned retrypolicy==1.2.0):
+    - docs-only              outcome=wrong_version_evidence  valid_span=True  right_evid=False | v2.1.0:docs/reference.md:L9
+    - code-only              outcome=correct_evidence        valid_span=True  right_evid=True  | v1.2.0:src/retrypolicy/policy.py:L12
+    - pinned-docs-and-source outcome=correct_evidence        valid_span=True  right_evid=True  | v1.2.0:src/retrypolicy/policy.py:L12
+  case-05-retrypolicy-jitter-v2-only (pinned retrypolicy==1.2.0):
+    - docs-only              outcome=false_answer_on_absent  valid_span=True  right_evid=False | v2.1.0:docs/reference.md:L12
+    - code-only              outcome=correct_abstention      valid_span=None  right_evid=None  | no span (abstained)
+    - pinned-docs-and-source outcome=correct_abstention      valid_span=None  right_evid=None  | no span (abstained)
+  case-06-retrypolicy-nonexistent-option (pinned retrypolicy==1.2.0):
+    - docs-only              outcome=correct_abstention      valid_span=None  right_evid=None  | no span (abstained)
+    - code-only              outcome=correct_abstention      valid_span=None  right_evid=None  | no span (abstained)
+    - pinned-docs-and-source outcome=correct_abstention      valid_span=None  right_evid=None  | no span (abstained)
+
+Sample Verified Receipts (Failure vs Pinned Success):
+  [FAILURE — valid slice from unpinned latest docs (wrong version)]
+    case=case-01-ledgerkit-default-format | arm=docs-only | outcome=wrong_version_evidence | valid_span=True | right_evidence=False
+    identity: local-fixture/ledgerkit@v2.0.0 (commit a2000f4a8d1c) docs/api.md L5 offsets=[96, 110) sha256=18e465349bf03fcf...
+    answer:   format="jsonl"; include_pending=True
+    quote:
+      | format="jsonl"
+  [SUCCESS — lockfile-pinned source (cheaper baseline wins on context size)]
+    case=case-01-ledgerkit-default-format | arm=code-only | outcome=correct_evidence | valid_span=True | right_evidence=True
+    identity: local-fixture/ledgerkit@v1.4.0 (commit a1400e8f2c7b) src/ledgerkit/exporter.py L20 offsets=[360, 379) sha256=d89551592478395f...
+    answer:   format: str = "csv"; include_pending: bool = False
+    quote:
+      | format: str = "csv"
+  [SUCCESS — Unicode code-point receipt on pinned source]
+    case=case-02-ledgerkit-pagination-param | arm=pinned-docs-and-source | outcome=correct_evidence | valid_span=True | right_evidence=True
+    identity: local-fixture/ledgerkit@v1.4.0 (commit a1400e8f2c7b) src/ledgerkit/exporter.py L36 offsets=[808, 818) sha256=d89551592478395f...
+    answer:   page_token
+    quote:
+      | page_token
+  [SUCCESS — pinned v1.4.0 docs contract (where code-only abstained)]
+    case=case-03-ledgerkit-csv-bom-guarantee | arm=pinned-docs-and-source | outcome=false_abstention | valid_span=None | right_evidence=False
+    identity: pinned ledgerkit==1.4.0 | status=abstained
+  [ABSTENTION — v2.1.0-only parameter absent from pinned v1.2.0]
+    case=case-05-retrypolicy-jitter-v2-only | arm=pinned-docs-and-source | outcome=correct_abstention | valid_span=None | right_evidence=None
+    identity: pinned retrypolicy==1.2.0 | status=abstained
+
+NOTE: Live Lanius API run executed. Provider compute latency and billing tokens/cost are recorded separately from client end-to-end latency in JSON output.

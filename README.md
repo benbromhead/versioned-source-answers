@@ -2,7 +2,7 @@
 
 Answer dependency questions from the exact library version pinned in a project's lockfile, with verified source-span receipts — instead of quoting newer v2 docs when v1 is installed.
 
-**Live Demo:** [benbromhead.github.io/versioned-source-answers/](https://benbromhead.github.io/versioned-source-answers/) — interactive static web UI running the offline synthetic fixture replay in your browser (no backend, no live API calls).
+**Live Demo:** [benbromhead.github.io/versioned-source-answers/](https://benbromhead.github.io/versioned-source-answers/) — interactive static web UI displaying the archived live `osp-gen1` run (`2026-12-09`) by default, with a one-click toggle to the offline synthetic fixture replay.
 
 ## What it compares
 
@@ -48,6 +48,20 @@ python -m demo versioned --mode live --arms pinned-docs-and-source --max-calls 6
 ```
 
 Missing `LANIUS_API_KEY` exits non-zero rather than falling back to fixture mode.
+
+## Live `osp-gen1` Run (2026-12-09)
+
+Executed live against the Lanius API (`POST /v1/extract`, `model=osp-gen1`, `effort=auto`, `return_evidence=true`, 18 sequential calls across all 3 arms; avg `71.7 ms` provider compute / `1.07 s` end-to-end; `7,326` total input tokens; `$0.000220` total billed cost). Full captured artifacts: [`examples/live_osp_gen1_output.txt`](examples/live_osp_gen1_output.txt) and [`examples/live_osp_gen1_report.json`](examples/live_osp_gen1_report.json).
+
+| Arm | Pass | Valid Spans | Right Evidence | Abstain | Wrong-Version | Input Tokens | Measured Cost |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `docs-only` (unpinned v2) | 1/6 | 4/4 | 0/4 | 1/2 | 3 (+1 absent) | 1,376 | $0.000041 |
+| `code-only` (pinned v1) | 5/6 | 3/3 | 3/4 | 2/2 | 0 | 2,390 | $0.000072 |
+| `pinned-docs-and-source` (pinned v1) | 5/6 | 3/3 | 3/4 | 2/2 | 0 | 3,560 | $0.000107 |
+
+**Honest misses & findings:**
+- Both pinned arms eliminated every wrong-version failure (`0` vs `3` wrong-version + `1` false answer on `v2.1.0`-only `jitter_ratio`) and achieved `2/2` abstention accuracy.
+- On `case-03-ledgerkit-csv-bom-guarantee` (UTF-8 without BOM / RFC-3339 doc contract), `osp-gen1` falsely abstained on all three arms, leaving `pinned-docs-and-source` tied with the cheaper `code-only` baseline (`5/6` vs `5/6`, saving 33% tokens on `code-only`).
 
 ## Sample Output (Offline Synthetic Fixture Replay)
 
