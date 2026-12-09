@@ -35,31 +35,31 @@ function outcomePill(outcome: ReplayCaseRow['outcome']) {
   switch (outcome) {
     case 'correct_evidence':
       return {
-        label: 'correct_evidence',
+        label: 'Correct (v1)',
         cls: 'bg-emerald-100 text-emerald-800',
         icon: <CheckCircle2 className="h-3 w-3 text-emerald-600" />,
       };
     case 'correct_abstention':
       return {
-        label: 'correct_abstention',
+        label: 'Not in v1',
         cls: 'bg-teal-100 text-teal-800',
         icon: <MinusCircle className="h-3 w-3 text-teal-600" />,
       };
     case 'wrong_version_evidence':
       return {
-        label: 'wrong_version',
+        label: 'Wrong version',
         cls: 'bg-rose-100 text-rose-800',
         icon: <XCircle className="h-3 w-3 text-rose-600" />,
       };
     case 'false_answer_on_absent':
       return {
-        label: 'false_ans_absent',
+        label: 'v2-only leak',
         cls: 'bg-rose-100 text-rose-800',
         icon: <XCircle className="h-3 w-3 text-rose-600" />,
       };
     case 'false_abstention':
       return {
-        label: 'false_abstention',
+        label: 'Missed',
         cls: 'bg-amber-100 text-amber-900',
         icon: <MinusCircle className="h-3 w-3 text-amber-600" />,
       };
@@ -161,7 +161,7 @@ export function LockfileSimulator({
             </span>
           </div>
           <p className="text-xs text-slate-500">
-            Toggle arms or unpin/bump package versions to watch SHA-256 invalidation &amp; drift live
+            Switch arms or bump package versions to v2.x to see how package version drift breaks answers for a v1 codebase
           </p>
         </div>
 
@@ -279,8 +279,8 @@ export function LockfileSimulator({
                       }`}
                     >
                       {f.sha256Match
-                        ? `sha256:${f.activeSha256.slice(0, 8)} ✓`
-                        : `SHA DRIFT ✗`}
+                        ? `${v1} match ✓`
+                        : `VERSION DRIFT ✗`}
                     </span>
                   </div>
                 ))}
@@ -301,12 +301,12 @@ export function LockfileSimulator({
         >
           <span className="font-medium">
             {anyDrift
-              ? `Version drift active: ${sim.wrongVersionCount} wrong_version_evidence + ${sim.falseAnswerOnAbsentCount} false_answer_on_absent`
+              ? `Package version drift active: ${sim.wrongVersionCount} wrong-version answers + ${sim.falseAnswerOnAbsentCount} v2-only option leaked`
               : sim.falseAbstentionCount > 0
                 ? datasetMode === 'live'
-                  ? `Lockfile verified (0 wrong-version); ${arm} has ${sim.falseAbstentionCount} honest false abstention (C03)`
-                  : `Lockfile verified (0 wrong-version); code-only misses 1 doc-only contract (C03)`
-                : `All lockfile SHA-256 digests match · ${sim.passCount}/${sim.totalCases} verified outcomes (0 version drift)`}
+                  ? `Lockfile matched (0 wrong-version); ${arm} had ${sim.falseAbstentionCount} honest miss (C03)`
+                  : `Lockfile matched (0 wrong-version); code-only misses 1 doc-only guarantee (C03)`
+                : `All locked v1.x packages match · ${sim.passCount}/${sim.totalCases} accurate answers (0 version drift)`}
           </span>
           <span className="font-mono text-[10px] font-semibold">
             {sim.passCount}/{sim.totalCases} PASS
@@ -371,7 +371,7 @@ export function LockfileSimulator({
             })}
           </div>
           <div className="border-t border-slate-100 bg-slate-50/70 px-3 py-1.5 text-[11px] text-slate-500">
-            Click <strong className="font-medium text-slate-700">Bump v2.x</strong> or a package tag above to simulate live lockfile SHA-256 invalidation.
+            Click <strong className="font-medium text-slate-700">Bump v2.x</strong> or a package tag above to simulate package version drift against your v1 lockfile.
           </div>
         </div>
       </div>

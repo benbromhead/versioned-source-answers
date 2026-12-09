@@ -34,7 +34,7 @@ export function Header({
               </span>
             </div>
             <p className="text-xs text-slate-500">
-              Lockfile-Pinned Versioned Evidence Explorer &amp; Unicode Span Verifier
+              Answer Library Questions from Your Project&apos;s Exact Lockfile Version (v1.x vs v2.x)
             </p>
           </div>
         </div>
@@ -118,7 +118,7 @@ export function Header({
               }`}
             >
               <GitCompare className="h-3 w-3" />
-              Version Diff &amp; Spans
+              Version Diff Viewer
             </button>
           </nav>
         </div>

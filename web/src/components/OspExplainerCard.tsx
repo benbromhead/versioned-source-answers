@@ -73,8 +73,8 @@ export function OspExplainerCard() {
             How <code className="font-mono text-emerald-800">osp-gen1</code> is used
           </h2>
           <p className="text-xs text-slate-600">
-            Pinned-version evidence selector that answers strictly from the library files resolved in{' '}
-            <code className="font-mono text-[11px] text-slate-800">deps.lock.json</code> instead of newer v2 docs.
+            Answers questions strictly from the exact library versions installed in{' '}
+            <code className="font-mono text-[11px] text-slate-800">deps.lock.json</code> (v1.4.0 / v1.2.0) instead of newer v2.x docs that don&apos;t match your code.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
@@ -101,7 +101,7 @@ export function OspExplainerCard() {
             <FileCode2 className="h-3.5 w-3.5 text-slate-400" />
           </div>
           <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
-            Resolve the lockfile to pinned v1 source/docs (or unpinned v2 docs in the baseline) and send the question + files to{' '}
+            Read <code className="font-mono text-[11px] text-slate-800">deps.lock.json</code> to load your installed v1 source/docs (or unpinned v2 docs in the baseline) and send the question + files to{' '}
             <code className="font-mono text-[11px] text-slate-800">POST /v1/extract</code>.
           </p>
         </div>
@@ -117,8 +117,7 @@ export function OspExplainerCard() {
             <Cpu className="h-3.5 w-3.5 text-emerald-600" />
           </div>
           <p className="mt-1.5 text-xs leading-relaxed text-slate-700">
-            Returns exact Unicode code-point offsets{' '}
-            <code className="font-mono text-[11px] text-emerald-900">[start, end)</code> for answers and supporting quotes — or abstains when a feature (like v2-only{' '}
+            Extracts the exact answer and supporting quote from those versioned files — or says &ldquo;not found&rdquo; when a v2-only option (like{' '}
             <code className="font-mono text-[11px] text-emerald-900">jitter_ratio</code>) does not exist in v1.
           </p>
         </div>
@@ -129,13 +128,13 @@ export function OspExplainerCard() {
               <span className="flex h-5 w-5 items-center justify-center rounded-full bg-slate-900 font-mono text-[10px] font-bold text-white">
                 3
               </span>
-              Verified Result
+              Version-Matched Answer
             </span>
             <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
           </div>
           <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
-            Verifies every quote against the normalized file text and SHA-256 digest, attaching{' '}
-            <code className="font-mono text-[11px] text-slate-800">repo@tag</code>, commit, path, and line receipts.
+            Confirms every quote matches the locked file verbatim and links it to{' '}
+            <code className="font-mono text-[11px] text-slate-800">repo@tag</code>, file path, and line numbers — preventing v2 documentation drift.
           </p>
         </div>
       </div>
@@ -167,13 +166,13 @@ export function OspExplainerCard() {
 
           <div className="rounded-lg border border-slate-200/80 bg-slate-50/70 px-3 py-2">
             <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-              Valid Spans
+              Verbatim Quotes
             </div>
             <div className="mt-0.5 font-mono text-sm font-bold text-emerald-700 tabular-nums">
               {metrics.validSpans}/{metrics.emittedSpans} (100%)
             </div>
             <div className="mt-0.5 text-[11px] text-slate-500 truncate">
-              Exact Unicode slices
+              Exact source matches
             </div>
           </div>
 

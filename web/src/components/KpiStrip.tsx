@@ -1,4 +1,4 @@
-import { CheckCircle2, ShieldAlert, FileCode2, Binary } from 'lucide-react';
+import { CheckCircle2, ShieldAlert, FileCode2, Cpu } from 'lucide-react';
 import type { DatasetMode, ReplayResultsData } from '../types/versioned';
 
 interface KpiStripProps {
@@ -80,8 +80,8 @@ export function KpiStrip({ results, datasetMode }: KpiStripProps) {
           </span>
         </div>
         <p className="mt-1 text-[11px] text-slate-500">
-          {docs.valid_spans}/{docs.emitted_spans} valid quotes in docs-only yet{' '}
-          {docs.answered_correctly}/{docs.answerable_cases} right-version evidence
+          Unpinned v2 docs quoted real text, yet matched only{' '}
+          {docs.answered_correctly}/{docs.answerable_cases} installed v1 answers
         </p>
       </div>
 
@@ -109,8 +109,8 @@ export function KpiStrip({ results, datasetMode }: KpiStripProps) {
 
       <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-2xs">
         <div className="flex items-center justify-between text-xs font-medium text-slate-500">
-          <span>{isLive ? 'Measured Live Usage (18 Calls)' : 'Unicode Coordinates & Live Usage'}</span>
-          <Binary className="h-4 w-4 text-indigo-600" />
+          <span>{isLive ? 'Measured Live Usage (18 Calls)' : 'Offline Replay Usage'}</span>
+          <Cpu className="h-4 w-4 text-indigo-600" />
         </div>
         {isLive ? (
           <>
@@ -130,14 +130,14 @@ export function KpiStrip({ results, datasetMode }: KpiStripProps) {
           <>
             <div className="mt-1 flex items-baseline gap-2">
               <span className="font-mono text-lg font-bold tracking-tight text-slate-900">
-                748 ≠ 749 ≠ 758
+                Tokens: null
               </span>
               <span className="ml-auto rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-[11px] text-slate-600">
                 Cost: N/A
               </span>
             </div>
             <p className="mt-1 text-[11px] text-slate-500">
-              cp vs UTF-16 vs UTF-8 on exporter.py · Live tokens: null
+              Live API not run · switch to Live osp-gen1 for measured usage
             </p>
           </>
         )}

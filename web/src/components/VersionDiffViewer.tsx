@@ -4,7 +4,6 @@ import {
   XCircle,
   AlertTriangle,
   Sparkles,
-  Binary,
   FileCode2,
   BookOpen,
 } from 'lucide-react';
@@ -14,7 +13,7 @@ import {
   MANIFEST,
   SOURCES_BY_ID,
 } from '../data/fixtures';
-import { toCodePoints, verifySpanCoordinates } from '../lib/unicode';
+import { toCodePoints } from '../lib/unicode';
 import type {
   BundledSourceFile,
   ReplayCaseRow,
@@ -115,17 +114,6 @@ function SourceCodePane({
       container.scrollTop = 0;
     }
   }, [row, source.source_id]);
-  const coords = useMemo(() => {
-    if (!row?.receipt || row.receipt.start === null || row.receipt.end === null) return null;
-    if (row.receipt.source_id !== source.source_id || row.receipt.quoted_text === null) return null;
-    return verifySpanCoordinates(
-      source.text,
-      row.receipt.start,
-      row.receipt.end,
-      row.receipt.quoted_text,
-      row.receipt.submitted_text_sha256,
-    );
-  }, [row, source]);
 
   const borderCls =
     tone === 'pinned' ? 'border-emerald-200 bg-emerald-50/20' : 'border-rose-200 bg-rose-50/20';
@@ -172,19 +160,15 @@ function SourceCodePane({
         </div>
       </div>
 
-      {/* Identity & Verification Strip */}
+      {/* Identity Strip */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 bg-slate-50/80 px-3.5 py-1.5 font-mono text-[10px] text-slate-600">
         <span className="truncate font-semibold text-slate-800">{source.source_id}</span>
         <div className="flex flex-wrap items-center gap-2">
           <span>commit:{source.commit.slice(0, 10)}</span>
-          <span>
-            sha256:{source.actual_sha256.slice(0, 10)}…
-            {source.actual_sha256 === source.expected_sha256 ? ' ✓' : ' ✗'}
-          </span>
         </div>
       </div>
 
-      {/* Live Receipt Banner */}
+      {/* Answer Banner */}
       {row && (
         <div className="border-b border-slate-200/80 bg-white px-3.5 py-2 text-xs">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -197,15 +181,33 @@ function SourceCodePane({
               <span className="font-mono text-[11px] font-semibold text-slate-900">
                 {row.arm}
               </span>
-              <span className="font-mono text-[10px] text-slate-500">→ {row.outcome}</span>
             </div>
-            <div className="flex items-center gap-1.5 font-mono text-[10px]">
-              <span className="rounded bg-slate-100 px-1.5 py-0.5 text-slate-700">
-                valid_span={String(row.valid_span)}
-              </span>
-              <span className="rounded bg-slate-100 px-1.5 py-0.5 text-slate-700">
-                right_evidence={String(row.right_evidence)}
-              </span>
+            <div className="flex items-center gap-1.5 text-[10px] font-medium">
+              {row.outcome === 'correct_evidence' && (
+                <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-emerald-800 ring-1 ring-emerald-200">
+                  Matches installed v1
+                </span>
+              )}
+              {row.outcome === 'correct_abstention' && (
+                <span className="rounded bg-teal-50 px-1.5 py-0.5 text-teal-800 ring-1 ring-teal-200">
+                  Not in installed v1
+                </span>
+              )}
+              {row.outcome === 'wrong_version_evidence' && (
+                <span className="rounded bg-rose-50 px-1.5 py-0.5 text-rose-800 ring-1 ring-rose-200">
+                  Wrong version (v2 docs)
+                </span>
+              )}
+              {row.outcome === 'false_answer_on_absent' && (
+                <span className="rounded bg-rose-50 px-1.5 py-0.5 text-rose-800 ring-1 ring-rose-200">
+                  v2-only option leaked
+                </span>
+              )}
+              {row.outcome === 'false_abstention' && (
+                <span className="rounded bg-amber-50 px-1.5 py-0.5 text-amber-900 ring-1 ring-amber-200">
+                  Missed (false abstention)
+                </span>
+              )}
             </div>
           </div>
           {row.answer ? (
@@ -219,38 +221,11 @@ function SourceCodePane({
             </p>
           ) : (
             <p className="mt-1 text-[11px] text-slate-600">
-              <strong className="text-slate-800">Abstained:</strong> no supporting span returned
+              <strong className="text-slate-800">Abstained:</strong> no matching answer in these files
               {row.input_uncached_tokens !== null
                 ? ` (${row.input_uncached_tokens} tok, ${row.provider_latency_ms?.toFixed(1) ?? '—'} ms prov).`
                 : ' (tokens: null).'}
             </p>
-          )}
-          {coords && (
-            <div className="mt-1.5 flex flex-wrap items-center gap-1.5 font-mono text-[10px]">
-              <span className="rounded bg-emerald-50 px-1.5 py-0.5 font-semibold text-emerald-800 ring-1 ring-emerald-200">
-                cp [{coords.codePointStart}, {coords.codePointEnd}) · slice={String(coords.exactSliceMatch)}
-              </span>
-              <span
-                className={`rounded px-1.5 py-0.5 ${
-                  coords.utf16Delta !== 0
-                    ? 'bg-indigo-50 font-semibold text-indigo-800 ring-1 ring-indigo-200'
-                    : 'bg-slate-100 text-slate-600'
-                }`}
-              >
-                UTF-16 [{coords.utf16Start}, {coords.utf16End})
-                {coords.utf16Delta !== 0 ? ` (+${coords.utf16Delta})` : ''}
-              </span>
-              <span
-                className={`rounded px-1.5 py-0.5 ${
-                  coords.utf8Delta !== 0
-                    ? 'bg-amber-50 font-semibold text-amber-900 ring-1 ring-amber-200'
-                    : 'bg-slate-100 text-slate-600'
-                }`}
-              >
-                UTF-8 [{coords.utf8Start}, {coords.utf8End})
-                {coords.utf8Delta !== 0 ? ` (+${coords.utf8Delta}B)` : ''}
-              </span>
-            </div>
           )}
         </div>
       )}
@@ -342,26 +317,6 @@ export function VersionDiffViewer({
       ? { start: docsOnlyRow.receipt.start, end: docsOnlyRow.receipt.end, tone: 'unpinned-bad' }
       : null;
 
-  // Live Unicode offset drift check on ledgerkit@v1.4.0:src/ledgerkit/exporter.py (case-02)
-  const exporterV1 = SOURCES_BY_ID['ledgerkit@v1.4.0:src/ledgerkit/exporter.py'];
-  const case02Pinned = results.cases.find(
-    (r) =>
-      r.case_id === 'case-02-ledgerkit-pagination-param' && r.arm === 'pinned-docs-and-source',
-  );
-  const unicodeDemo =
-    exporterV1 &&
-    case02Pinned?.receipt.start !== null &&
-    case02Pinned?.receipt.end !== null &&
-    case02Pinned?.receipt.quoted_text
-      ? verifySpanCoordinates(
-          exporterV1.text,
-          case02Pinned.receipt.start,
-          case02Pinned.receipt.end,
-          case02Pinned.receipt.quoted_text,
-          case02Pinned.receipt.submitted_text_sha256,
-        )
-      : null;
-
   return (
     <section
       id="version-diff-viewer"
@@ -371,10 +326,10 @@ export function VersionDiffViewer({
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-3.5">
         <div>
           <h2 className="text-sm font-semibold text-slate-900">
-            Side-by-Side Versioned Source &amp; Evidence Receipt Viewer
+            Side-by-Side v1.x vs v2.x Source &amp; Docs Viewer
           </h2>
           <p className="text-xs text-slate-500">
-            Compare lockfile-pinned v1.x files directly beside unpinned catalog v2.x files with live Unicode code-point span verification
+            Compare your lockfile-pinned v1.x library files directly beside newer v2.x docs to see how version drift breaks answers
           </p>
         </div>
 
@@ -424,7 +379,7 @@ export function VersionDiffViewer({
           <div className="rounded-lg border border-slate-200 bg-white p-3 text-xs lg:col-span-5">
             <div className="flex items-center gap-1.5 font-semibold text-slate-700">
               <Sparkles className="h-3.5 w-3.5 text-amber-500" />
-              <span>Gold Expectation (fixtures/gold.json)</span>
+              <span>Expected Answer for Installed v1</span>
             </div>
             <p className="mt-1 font-medium text-slate-900">
               {gold.expected_status === 'abstained'
@@ -432,41 +387,10 @@ export function VersionDiffViewer({
                 : gold.expected_answer}
             </p>
             <p className="mt-1 font-mono text-[10px] text-slate-500">
-              expected_commit={gold.expected_commit.slice(0, 12)} · live_tokens=null
+              pinned={pkg}=={gold.expected_version} · commit={gold.expected_commit.slice(0, 12)}
             </p>
           </div>
         </div>
-
-        {/* Unicode Offset Drift Callout for ledgerkit@v1.4.0:src/ledgerkit/exporter.py */}
-        {unicodeDemo && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-indigo-200 bg-indigo-50/60 px-4 py-2.5 text-xs text-indigo-950">
-            <div className="flex items-center gap-2">
-              <Binary className="h-4 w-4 shrink-0 text-indigo-600" />
-              <div>
-                <span className="font-semibold">
-                  Astral &amp; Multi-Byte Unicode Offset Verification (
-                  <code className="font-mono">ledgerkit@v1.4.0:src/ledgerkit/exporter.py</code> L32–L33):
-                </span>{' '}
-                <span className="text-indigo-900">
-                  Astral &amp; multi-byte chars (<code className="font-mono">U+1F9FE</code>,{' '}
-                  <code className="font-mono">— € ¥ →</code>) before{' '}
-                  <code className="font-mono">def list_entries(</code> separate code-point, UTF-16, and UTF-8 offsets.
-                </span>
-              </div>
-            </div>
-            <div className="flex flex-wrap items-center gap-1.5 font-mono text-[11px]">
-              <span className="rounded bg-white px-2 py-0.5 font-bold text-emerald-800 ring-1 ring-emerald-300">
-                Code Points: {unicodeDemo.codePointStart} ✓
-              </span>
-              <span className="rounded bg-white px-2 py-0.5 font-semibold text-indigo-800 ring-1 ring-indigo-300">
-                UTF-16: {unicodeDemo.utf16Start} (+{unicodeDemo.utf16Delta})
-              </span>
-              <span className="rounded bg-white px-2 py-0.5 font-semibold text-amber-900 ring-1 ring-amber-300">
-                UTF-8 Bytes: {unicodeDemo.utf8Start} (+{unicodeDemo.utf8Delta}B)
-              </span>
-            </div>
-          </div>
-        )}
 
         {/* Side-by-side Pinned v1 vs Unpinned v2 Source Panes */}
         {pinnedSource && unpinnedSource && (
@@ -506,10 +430,8 @@ export function VersionDiffViewer({
               <AlertTriangle className="h-4 w-4 shrink-0 text-rose-600" />
               <span>
                 <strong>Why lockfile pinning matters here:</strong> Unpinned{' '}
-                <code className="font-mono">docs-only</code> emitted a 100% verbatim slice (
-                <code className="font-mono">valid_span=true</code>) from{' '}
-                <code className="font-mono">{docsOnlyRow.receipt.source_id}</code>, yet fails{' '}
-                <code className="font-mono">right_evidence</code> ({docsOnlyRow.outcome}) because{' '}
+                <code className="font-mono">docs-only</code> quoted real documentation from{' '}
+                <code className="font-mono">{docsOnlyRow.receipt.source_id}</code>, yet the answer is wrong for your codebase because{' '}
                 <code className="font-mono">deps.lock.json</code> pins{' '}
                 <code className="font-mono">
                   {pkg}=={docsOnlyRow.pinned_version}

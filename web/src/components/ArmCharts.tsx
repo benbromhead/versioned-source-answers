@@ -104,11 +104,11 @@ export function ArmCharts({ activeArm, onSelectArm, results, datasetMode }: ArmC
           <div className="rounded-lg border border-rose-200/80 bg-rose-50/70 px-3 py-2 text-[11px] text-rose-950">
             <span className="font-semibold text-rose-800">Unpinned docs-only trap: </span>
             <span>
-              {docsSummary.valid_spans}/{docsSummary.emitted_spans} valid slices, yet{' '}
+              Quoted real v2 docs ({docsSummary.valid_spans}/{docsSummary.emitted_spans} verbatim), yet{' '}
               <strong>
                 {docsSummary.answered_correctly}/{docsSummary.answerable_cases}
               </strong>{' '}
-              right-version evidence + false answer on v2-only{' '}
+              matched installed v1 + false answer on v2-only{' '}
               <code className="font-mono">jitter_ratio</code>.
             </span>
           </div>
