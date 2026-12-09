@@ -13,6 +13,7 @@ import {
   MANIFEST,
   SOURCES_BY_ID,
 } from '../data/fixtures';
+import { APPROACH_LABELS, formatOutcomeLabel } from '../lib/labels';
 import { toCodePoints } from '../lib/unicode';
 import type {
   BundledSourceFile,
@@ -143,7 +144,7 @@ function SourceCodePane({
             }`}
           >
             <FileCode2 className="h-3 w-3" />
-            source
+            Source
           </button>
           <button
             type="button"
@@ -155,7 +156,7 @@ function SourceCodePane({
             }`}
           >
             <BookOpen className="h-3 w-3" />
-            docs
+            Docs
           </button>
         </div>
       </div>
@@ -163,9 +164,7 @@ function SourceCodePane({
       {/* Identity Strip */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 bg-slate-50/80 px-3.5 py-1.5 font-mono text-[10px] text-slate-600">
         <span className="truncate font-semibold text-slate-800">{source.source_id}</span>
-        <div className="flex flex-wrap items-center gap-2">
-          <span>commit:{source.commit.slice(0, 10)}</span>
-        </div>
+        <span>commit:{source.commit.slice(0, 10)}</span>
       </div>
 
       {/* Answer Banner */}
@@ -178,19 +177,19 @@ function SourceCodePane({
               ) : (
                 <XCircle className="h-3.5 w-3.5 text-rose-600" />
               )}
-              <span className="font-mono text-[11px] font-semibold text-slate-900">
-                {row.arm}
+              <span className="text-xs font-semibold text-slate-900">
+                {APPROACH_LABELS[row.arm]}
               </span>
             </div>
             <div className="flex items-center gap-1.5 text-[10px] font-medium">
               {row.outcome === 'correct_evidence' && (
                 <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-emerald-800 ring-1 ring-emerald-200">
-                  Matches installed v1
+                  Matched installed v1
                 </span>
               )}
               {row.outcome === 'correct_abstention' && (
                 <span className="rounded bg-teal-50 px-1.5 py-0.5 text-teal-800 ring-1 ring-teal-200">
-                  Not in installed v1
+                  Correct &apos;Not found&apos;
                 </span>
               )}
               {row.outcome === 'wrong_version_evidence' && (
@@ -200,12 +199,12 @@ function SourceCodePane({
               )}
               {row.outcome === 'false_answer_on_absent' && (
                 <span className="rounded bg-rose-50 px-1.5 py-0.5 text-rose-800 ring-1 ring-rose-200">
-                  v2-only option leaked
+                  Answered v2-only feature
                 </span>
               )}
               {row.outcome === 'false_abstention' && (
                 <span className="rounded bg-amber-50 px-1.5 py-0.5 text-amber-900 ring-1 ring-amber-200">
-                  Missed (false abstention)
+                  {formatOutcomeLabel(row.outcome)}
                 </span>
               )}
             </div>
@@ -221,10 +220,10 @@ function SourceCodePane({
             </p>
           ) : (
             <p className="mt-1 text-[11px] text-slate-600">
-              <strong className="text-slate-800">Abstained:</strong> no matching answer in these files
+              <strong className="text-slate-800">Said &apos;Not found&apos;:</strong> no matching quote in these files
               {row.input_uncached_tokens !== null
-                ? ` (${row.input_uncached_tokens} tok, ${row.provider_latency_ms?.toFixed(1) ?? '—'} ms prov).`
-                : ' (tokens: null).'}
+                ? ` (${row.input_uncached_tokens} tok, ${row.provider_latency_ms?.toFixed(1) ?? '—'} ms).`
+                : ' (offline tokens: null).'}
             </p>
           )}
         </div>
@@ -233,7 +232,7 @@ function SourceCodePane({
       {/* Code Block */}
       <div
         ref={scrollRef}
-        className="max-h-[340px] flex-1 overflow-auto bg-white p-3 font-mono text-[11px] leading-relaxed"
+        className="max-h-[320px] flex-1 overflow-auto bg-white p-3 font-mono text-[11px] leading-relaxed"
       >
         <table className="w-full border-collapse">
           <tbody>
@@ -322,14 +321,14 @@ export function VersionDiffViewer({
       id="version-diff-viewer"
       className="rounded-xl border border-slate-200 bg-white shadow-2xs"
     >
-      {/* Header + Case Tabs */}
+      {/* Header + Question Tabs */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-3.5">
         <div>
           <h2 className="text-sm font-semibold text-slate-900">
-            Side-by-Side v1.x vs v2.x Source &amp; Docs Viewer
+            Compare Installed v1 vs Newer v2 Files Side by Side
           </h2>
           <p className="text-xs text-slate-500">
-            Compare your lockfile-pinned v1.x library files directly beside newer v2.x docs to see how version drift breaks answers
+            See the exact lines highlighted by <code className="font-mono text-[11px]">osp-gen1</code> in your installed v1 files beside the newer v2 docs
           </p>
         </div>
 
@@ -355,20 +354,19 @@ export function VersionDiffViewer({
       </div>
 
       <div className="space-y-4 p-5">
-        {/* Case Question & Gold Card */}
+        {/* Question & Expected Answer Card */}
         <div className="grid grid-cols-1 gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3.5 lg:grid-cols-12">
           <div className="space-y-1 lg:col-span-7">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-mono text-xs font-bold text-slate-900">{activeCase.case_id}</span>
-              <span className="rounded bg-slate-200/80 px-1.5 py-0.5 font-mono text-[10px] text-slate-700">
-                {activeCase.category}
+              <span className="text-xs font-bold text-slate-900">
+                {CASE_SHORT_LABELS[activeCase.case_id] ?? activeCase.case_id}
               </span>
               <span className="rounded bg-emerald-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-emerald-800">
-                pinned {pkg}@{v1Tag}
+                installed {pkg}@{v1Tag}
               </span>
               {gold.trap_version && (
                 <span className="rounded bg-rose-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-rose-800">
-                  trap v{gold.trap_version}
+                  newer v{gold.trap_version} differs
                 </span>
               )}
             </div>
@@ -383,21 +381,21 @@ export function VersionDiffViewer({
             </div>
             <p className="mt-1 font-medium text-slate-900">
               {gold.expected_status === 'abstained'
-                ? `Abstain cleanly (absent in pinned ${pkg}==${gold.expected_version})`
+                ? `Should say 'Not found' (not in installed ${pkg}==${gold.expected_version})`
                 : gold.expected_answer}
             </p>
             <p className="mt-1 font-mono text-[10px] text-slate-500">
-              pinned={pkg}=={gold.expected_version} · commit={gold.expected_commit.slice(0, 12)}
+              lockfile: {pkg}=={gold.expected_version} · commit {gold.expected_commit.slice(0, 12)}
             </p>
           </div>
         </div>
 
-        {/* Side-by-side Pinned v1 vs Unpinned v2 Source Panes */}
+        {/* Side-by-side Installed v1 vs Latest v2 Panes */}
         {pinnedSource && unpinnedSource && (
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             <SourceCodePane
-              title={`Pinned Lockfile (${pkg}@${v1Tag})`}
-              badgeText={`PINNED ${v1Tag}`}
+              title={`Installed Lockfile (${pkg}@${v1Tag})`}
+              badgeText={`INSTALLED ${v1Tag}`}
               tone="pinned"
               source={pinnedSource}
               highlight={pinnedHighlight}
@@ -409,8 +407,8 @@ export function VersionDiffViewer({
             />
 
             <SourceCodePane
-              title={`Unpinned Latest Catalog (${pkg}@${v2Tag})`}
-              badgeText={`UNPINNED ${v2Tag}`}
+              title={`Latest Online Docs (${pkg}@${v2Tag})`}
+              badgeText={`NEWER ${v2Tag}`}
               tone="unpinned"
               source={unpinnedSource}
               highlight={unpinnedHighlight}
@@ -429,9 +427,8 @@ export function VersionDiffViewer({
             <div className="flex items-center gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs text-rose-900">
               <AlertTriangle className="h-4 w-4 shrink-0 text-rose-600" />
               <span>
-                <strong>Why lockfile pinning matters here:</strong> Unpinned{' '}
-                <code className="font-mono">docs-only</code> quoted real documentation from{' '}
-                <code className="font-mono">{docsOnlyRow.receipt.source_id}</code>, yet the answer is wrong for your codebase because{' '}
+                <strong>Why lockfile pinning matters here:</strong> Latest v2 docs only pulled a real quote from{' '}
+                <code className="font-mono">{docsOnlyRow.receipt.source_id}</code>, yet that answer breaks your code because{' '}
                 <code className="font-mono">deps.lock.json</code> pins{' '}
                 <code className="font-mono">
                   {pkg}=={docsOnlyRow.pinned_version}
